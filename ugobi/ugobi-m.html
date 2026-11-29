@@ -561,7 +561,7 @@ body:not(.how-seen):not(.has-r) #ctaStart{display:none}
   <div class="lock">🔒 실제 회사·상품은 담당 FP가 알려드려요</div>
   <p class="fine" id="rFine"></p>
   <button class="again" onclick="go(1)">🔄 다른 조건으로 다시 계산</button>
-  <div class="ctabar"><div><button class="cta" onclick="go(7)">내 절감액 알아보기 →</button></div></div>
+  <div class="ctabar"><div><button class="cta" id="rCta" onclick="go(7)">내 절감액 알아보기 →</button></div></div>
 </section>
 
 <!-- ═════════ 7. 신청 ═════════ -->
@@ -914,6 +914,7 @@ function submitLead(){
   if(SENDING)return;
   ugStep('try');
   var nm=$('fName').value.trim(),ph=$('fPhone').value.replace(/[^0-9]/g,'');
+  if(!nm&&SHORT)nm='(성함 미기재)';
   if(!nm){toast('성함을 적어 주세요');$('fName').focus();return}
   if(!/^01[0-9]{8,9}$/.test(ph)){toast('휴대폰 번호를 확인해 주세요');$('fPhone').focus();return}
   if(!$('agree').classList.contains('on')){toast('개인정보 수집·이용에 동의해 주세요');return}
@@ -935,7 +936,7 @@ function submitLead(){
     .then(function(d){return d&&d.ok?'ok':'fail'},function(){return 'fail'}):Promise.resolve('nofp'));
   var slow=new Promise(function(res){setTimeout(function(){res('slow')},12000)});
   Promise.race([Promise.all(jobs),slow]).then(function(res){
-    SENDING=false;btn.disabled=false;btn.textContent='내 절감액 알아보기';
+    SENDING=false;btn.disabled=false;btn.textContent=SHORT?'번호 남기기':'내 절감액 알아보기';
     if(res!=='slow'&&res.every(function(x){return x==='fail'||x==='nofp'})&&res.indexOf('fail')>=0){toast('전송이 잘 안 됐어요 · 잠시 후 다시 눌러 주세요');return;}
     go(8,'replace');confetti();
   });
@@ -944,6 +945,7 @@ function fillDone(){
   var who=SRC?'담당자':FP?FP.name+' '+(FP.title||'FP'):'담당 FP';
   $('dWho').textContent=who;$('dJ').textContent=josa(who,'이','가');
   $('dWhen').textContent=st.when||'편하신 시간';
+  if(SHORT){var ld=document.querySelector('#s8 .lead');if(ld)ld.innerHTML='<b>담당자</b>가 전화로<br>어느 회사 상품인지 알려드릴게요';}
 }
 /* 받침에 맞는 조사 (지점장이 / FP가 / 매니저가) */
 function josa(w,a,b){
@@ -985,6 +987,15 @@ renderLanding();
 try{history.replaceState({s:0},'')}catch(e){}
 requestAnimationFrame(checkHow);
 /* 광고 · 인스타 프로필로 들어온 분 (대표 2026-11-26): 담당 FP 이름표 없음, 「U고비」 대신 「유니스」, 완료 화면 「담당자가 전화드릴게요」, 증권 안내 없음 */
+var SHORT=!!SRC;
+if(SHORT){(function(){
+  var hide=function(el){if(el){el.style.display='none';var p=el.previousElementSibling;if(p&&p.classList.contains('lbl'))p.style.display='none';}};
+  hide($('fName').closest('.fld'));hide(document.querySelector('#s7 [data-one=when]'));hide(document.querySelector('#s7 [data-many=fam]'));
+  st.when='아무 때나';
+  var h=document.querySelector('#s7 h2');if(h)h.innerHTML='어느 회사 상품인지<br>전화로 알려드릴게요';
+  var sb=document.querySelector('#s7 .sub');if(sb)sb.textContent='번호만 남기면 돼요 · 알아보기만 해도 괜찮아요';
+  $('fBtn').textContent='번호 남기기';$('rCta').textContent='어느 회사인지 알아보기 →';
+})();}
 if(SRC){[].forEach.call(document.querySelectorAll('.wm'),function(x){x.textContent='유니스'});try{document.title=document.title.replace('U고비','유니스')}catch(e){}var tp=document.querySelector('#s8 .tip');if(tp)tp.style.display='none';var fc=document.querySelector('.fpcard');if(fc){fc.innerHTML='<div class="av">유</div><div><b>보험료 절감 안내 특화팀</b><small>한화생명금융서비스<br>VIP금융사업부 유니스</small></div>';fc.style.display='flex';}}
 loadFp();
 </script>
