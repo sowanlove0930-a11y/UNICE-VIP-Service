@@ -30249,6 +30249,8 @@ var APP_BUILD = 358;   // ← 배포할 때 version.json 의 v 와 같은 숫자
   var _updShowing = false;
   // clear all caches + refresh SW, then reload - guarantees latest build
   var _UPD_TRY_KEY = 'unispace_upd_try';
+  var _UPD_LATER_KEY = 'unispace_upd_later';   // 358: 「나중에」 → 6시간 조용히
+  var _updFirstCheck = true;                    // 358: 켠 직후 첫 확인은 묻지 않고 바로 업데이트
   function _doHardUpdate(targetV){
     // remember this attempt so a stale server file cannot cause an endless reload/modal loop
     try { localStorage.setItem(_UPD_TRY_KEY, JSON.stringify({ t: parseInt(targetV) || 0, at: Date.now() })); } catch(e) {}
@@ -30284,7 +30286,7 @@ var APP_BUILD = 358;   // ← 배포할 때 version.json 의 v 와 같은 숫자
       +   '<button type="button" id="updGoBtn" style="width:100%;padding:14px;border:none;border-radius:12px;'
       +   'background:linear-gradient(135deg,#C9A84C,#BA7517);color:#fff;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">\uC9C0\uAE08 \uC5C5\uB370\uC774\uD2B8</button>'
       +   '<button type="button" id="updLaterBtn" style="width:100%;padding:10px;border:none;background:none;'
-      +   'color:#9A937E;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px;font-family:inherit">\uB098\uC911\uC5D0 (\uB2E4\uC2DC \uC548\uB0B4\uB428)</button>'
+      +   'color:#9A937E;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px;font-family:inherit">나중에 (다음에 앱을 켤 때 자동 업데이트)</button>'
       + '</div>';
     document.body.appendChild(ov);
     document.getElementById('updGoBtn').addEventListener('click', function(){
@@ -30293,6 +30295,7 @@ var APP_BUILD = 358;   // ← 배포할 때 version.json 의 v 와 같은 숫자
       _doHardUpdate(newV);
     });
     document.getElementById('updLaterBtn').addEventListener('click', function(){
+      try { localStorage.setItem(_UPD_LATER_KEY, JSON.stringify({ t: parseInt(newV) || 0, at: Date.now() })); } catch(e) {}
       if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
       _updShowing = false;
     });
@@ -30313,20 +30316,28 @@ var APP_BUILD = 358;   // ← 배포할 때 version.json 의 v 와 같은 숫자
     document.body.appendChild(b);
   }
   function _checkVersion(){
+    var _first = _updFirstCheck; _updFirstCheck = false;
     fetch('version.json?_=' + Date.now(), { cache:'no-store' })
       .then(function(r){ return r.json(); })
       .then(function(v){
         if (!v || !v.v) return;
         var newV = parseInt(v.v);
         if (newV <= APP_BUILD) {
-          try { localStorage.removeItem(_UPD_TRY_KEY); } catch(e) {}
+          try { localStorage.removeItem(_UPD_TRY_KEY); localStorage.removeItem(_UPD_LATER_KEY); } catch(e) {}
           return;
         }
         // already tried updating to this version recently and still on the old build:
         // the server file is not refreshed yet - wait 30 min before asking again
         try {
           var tr = JSON.parse(localStorage.getItem(_UPD_TRY_KEY) || 'null');
-          if (tr && tr.t >= newV && (Date.now() - tr.at) < 1800000) return;
+          if (tr && tr.t >= newV && (Date.now() - tr.at) < 7200000) return;
+        } catch(e) {}
+        // 켠 직후 (5초 안, 아직 작성 중인 것 없음): 묻지 않고 바로 새로고침
+        if (_first) { _doHardUpdate(newV); return; }
+        // 「나중에」를 누른 지 6시간이 안 됐으면 다시 묻지 않음
+        try {
+          var lt = JSON.parse(localStorage.getItem(_UPD_LATER_KEY) || 'null');
+          if (lt && lt.t >= newV && (Date.now() - lt.at) < 21600000) return;
         } catch(e) {}
         var loginVisible = false;
         try {
@@ -30338,7 +30349,7 @@ var APP_BUILD = 358;   // ← 배포할 때 version.json 의 v 와 같은 숫자
         _showUpdateModal(newV);
       })['catch'](function(){});
   }
-  setInterval(_checkVersion, 600000);   // 30분마다
+  setInterval(_checkVersion, 1800000);  // 30분마다
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState === 'visible') _checkVersion();
   });

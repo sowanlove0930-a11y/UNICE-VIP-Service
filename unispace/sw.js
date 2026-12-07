@@ -57,7 +57,7 @@ self.addEventListener('notificationclick', function(event) {
 });
 
 // ===== PWA cache (network-first) =====
-var CACHE_NAME = 'unispace-v81';
+var CACHE_NAME = 'unispace-v82';
 var PRECACHE = [
   './manifest.json',
   './unispace-192.png',
@@ -92,8 +92,11 @@ self.addEventListener('fetch', function(e){
   // Intercepting redirected cross-origin responses makes the browser drop them.
   var u = String(req.url || '');
   if(u.indexOf(self.location.origin) !== 0){ return; }
+  // 358: the app page itself and version.json always come fresh (never the browser's 10-minute copy),
+  // so a phone does not open an old build right after an update and ask to update again
+  var fresh = req.mode === 'navigate' || /\/(index\.html|version\.json)(\?|$)/.test(u) || /\/unispace\/(\?|$)/.test(u);
   e.respondWith(
-    fetch(req).then(function(res){
+    (fresh ? fetch(req, { cache: 'no-store' }) : fetch(req)).then(function(res){
       return res;
     }).catch(function(){
       return caches.match(req).then(function(cached){
