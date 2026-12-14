@@ -8889,6 +8889,12 @@ function loadDashboardBundle(cb){
 /* ---- Unicorn Club (monthly premium tiers on bojang amounts) ---- */
 var UNICORN_MIN = 1000000;
 var WHOLIDAY_MIN = 700000;
+// 360 (대표 2026-12-14 「이번달 워킹홀리데이 기준은 보장월초 80만으로 상향 · 이번달만」): 워킹홀리데이 기준을 달마다.
+// 여기 없는 달은 WHOLIDAY_MIN (70만) -> 2027-01부터 자동으로 70만. 판정 금액(종신 적용)은 그대로, 선만 바뀜
+var WHOLIDAY_BY_YM = { '2026-12': 800000 };
+function _whMin(ym){ var k = String(ym || getCurrentYM()).slice(0, 7); return WHOLIDAY_BY_YM[k] || WHOLIDAY_MIN; }
+function _whMan(ym){ return Math.round(_whMin(ym) / 10000); }
+function _whUp(ym){ return _whMin(ym) !== WHOLIDAY_MIN; }
 var _unicornRows = null;
 function loadUnicornClub(ym){
   var el = document.getElementById('unicornClub');
@@ -9032,13 +9038,33 @@ function _awlApplyStdFlag(res){
   }
   return d;
 }
+// 360: 서버(GAS)는 70만으로 나눠 보낸다. 달성(holiday) + 미달(holidayMiss) = 보장월초 70만 이상 전원이므로
+// 그 달 선이 더 높으면 (2026-12 = 80만) 여기서 정확히 다시 나눈다: 종신 적용 금액 >= 선 = 달성, 보장월초만 >= 선 = 미달
+function _awlApplyHoliLine(res){
+  if (!res || !res.ok || !res.holiday) return res;
+  var line = _whMin(res.ym), srv = (res.thresholds && res.thresholds.holi) || WHOLIDAY_MIN;
+  if (line <= srv) return res;
+  var d; try { d = JSON.parse(JSON.stringify(res)); } catch(e) { return res; }
+  var pool = [];
+  [d.holiday, d.holidayMiss].forEach(function(g){ if (g) ['alpha','bravo'].forEach(function(b){ pool = pool.concat(g[b] || []); }); });
+  var ok = [], no = [];
+  pool.forEach(function(x){
+    var a = parseInt(x.amount, 10) || 0;
+    var rc = (x.rec === undefined || x.rec === null) ? a : (parseInt(x.rec, 10) || 0);
+    if (rc >= line) ok.push(x); else if (a >= line) no.push(x);
+  });
+  function sp(arr){ var al = [], br = []; arr.forEach(function(x){ (String(x.branch).indexOf('알파') >= 0 ? al : br).push(x); }); return { alpha: al, bravo: br, count: arr.length }; }
+  d.holiday = sp(ok); d.holidayMiss = sp(no);
+  d.thresholds = d.thresholds || {}; d.thresholds.holi = line;
+  return d;
+}
 function loadAwardStatus() {
   var host = document.getElementById('awardLadder');
   if (!host) return;
   if (!currentUser || !currentUser.id) return;
   var ym = _awlYm();
   var _cached = _awlCacheGet(ym);
-  if (_cached) { _cached = _awlApplyStdFlag(_cached); _awlData = _cached; _renderAwardLadder(_cached); }
+  if (_cached) { _cached = _awlApplyHoliLine(_awlApplyStdFlag(_cached)); _awlData = _cached; _renderAwardLadder(_cached); }
   else host.innerHTML = '<div class="awl-wrap"><div class="awl-sub" style="margin:18px 0">불러오는 중...</div></div>';
   var url = UNISPACE_GAS_URL + '?action=getAwardStatus&fp=' + encodeURIComponent(currentUser.id)
           + '&ym=' + encodeURIComponent(ym) + '&_=' + Date.now();
@@ -9064,7 +9090,7 @@ function loadAwardStatus() {
     });
   }
   function _awDone(res){
-    if (res && res.ok) { _awlCacheSet(ym, res); res = _awlApplyStdFlag(res); _awlData = res; _renderAwardLadder(res); }
+    if (res && res.ok) { _awlCacheSet(ym, res); res = _awlApplyHoliLine(_awlApplyStdFlag(res)); _awlData = res; _renderAwardLadder(res); }
     else if(!_cached){ host.innerHTML = '<div class="awl-wrap"><div class="awl-sub" style="margin:18px 0">불러오지 못했습니다</div></div>'; }
   }
   _awFetch();
@@ -9122,7 +9148,8 @@ function _renderAwardLadder(d) {
   var _rOn = _awlRecOn(d);
   if (_rOn && d.bOpen && !_awmSumOn(d)) stdCond += ' · <b style="color:#177A55">보장월초 100%</b>';
   h += _awlTier('awl-t3', 'uni', '100', '', '🦄', '유니콘즈클럽', '', _rOn ? '<b style="color:#B25E09">종신 적용 후</b> 100만 이상' : '보장월초 100만 이상', d.unicorns.count);
-  h += _awlTier('awl-t2', 'holi', '70', '', '✈️', '워킹홀리데이', '', _rOn ? '<b style="color:#B25E09">종신 적용 후</b> 70만 이상' : '보장월초 70만 이상', d.holiday.count);
+  var _whN = _whMan(d.ym), _whX = _whUp(d.ym) ? '<span class="awl-plus" style="background:#FFE9D6;color:#B25E09">' + mn + '월만 상향</span>' : '';   // 360
+  h += _awlTier('awl-t2', 'holi', String(_whN), '', '✈️', '워킹홀리데이', _whX, _rOn ? '<b style="color:#B25E09">종신 적용 후</b> ' + _whN + '만 이상' : '보장월초 ' + _whN + '만 이상', d.holiday.count);
   var _sumP = (_awmSumOn(d) && d.bOpen && d.all) ? d.all.filter(function(x){ return x.prevOk; }).length : -1;
   var stdExtra = stdBadge + '<span class="awl-plus">출결 ' + d.attFloorA + '%</span>'
     + (_sumP >= 0 ? '<span class="awl-plus" style="background:#DFF3EC;color:#177A55">' + pn + '월 달성 ' + _sumP + '명</span>' : '')
@@ -9172,7 +9199,7 @@ function _awmPaint() {
   var ic, title, sub;
   var _recSub = _awlRecOn(d) ? ' · <b style="color:#B25E09">11/1 계약부터 종신 5년납 30% · 7년납 50% 적용</b>' : '';
   if (key === 'uni') { ic = '🦄'; title = '유니콘즈클럽'; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + '100만 이상' + _recSub; }
-  else if (key === 'holi') { ic = '✈️'; title = '워킹홀리데이'; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + '70만 이상' + _recSub; }
+  else if (key === 'holi') { ic = '✈️'; title = '워킹홀리데이'; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + _whMan(d.ym) + '만 이상' + (_whUp(d.ym) ? ' <b style="color:#B25E09">(' + mn + '월만 상향)</b>' : '') + _recSub; }
   else {
     ic = '🎖️'; title = '스탠다드FP · ' + _awlQual(d) + ' 자격';
     if (_awmSumOn(d)) sub = _awmSumSub(d); else
@@ -9855,7 +9882,7 @@ function _renderUnicornClub(rows, ym){
   var mn = parseInt(String(ym||'').substr(5,2),10);
   if(isNaN(mn)) mn = (new Date()).getMonth()+1;
   rows = rows || [];
-  var uniAl=[], uniBr=[], whAl=[], whBr=[], near=null;
+  var uniAl=[], uniBr=[], whAl=[], whBr=[], near=null, _whL=_whMin(ym);   // 360
   for(var i=0;i<rows.length;i++){
     var r = rows[i];
     var amt = _perfRowRec(r);
@@ -9864,14 +9891,14 @@ function _renderUnicornClub(rows, ym){
       if(isAl) uniAl.push(r); else uniBr.push(r);
     }
     // 유니콘즈 달성자도 워킹홀리데이 조건을 충족하므로 양쪽에 모두 표시한다
-    if(amt >= WHOLIDAY_MIN){
+    if(amt >= _whL){
       if(isAl) whAl.push(r); else whBr.push(r);
     } else if(!near && amt > 0){
       near = r;
     }
   }
   var uniCnt = uniAl.length + uniBr.length;
-  var whCond = '\ubcf4\uc7a5\uc6d4\ucd08 70\ub9cc \uc774\uc0c1';
+  var whCond = '보장월초 ' + _whMan(ym) + '만 이상';
   if(uniCnt) whCond += ' \u00b7 \uc720\ub2c8\ucf58\uc988 '+uniCnt+'\uba85 \ud3ec\ud568';
 
   var html = '<div style="background:linear-gradient(135deg,var(--bg3) 55%, rgba(150,110,220,.10) 100%);border:1.5px solid rgba(180,150,230,.35);border-radius:14px;padding:18px 20px">'+
@@ -9879,7 +9906,7 @@ function _renderUnicornClub(rows, ym){
     _ucTier('uni','\uD83E\uDD84','\uc720\ub2c8\ucf58\uc988\ud074\ub7fd','\ubcf4\uc7a5\uc6d4\ucd08 100\ub9cc \uc774\uc0c1', uniAl, uniBr)+
     _ucTier('wh','\u2708\uFE0F','\uc6cc\ud0b9\ud640\ub9ac\ub370\uc774 \ub2ec\uc131', whCond, whAl, whBr);
   if(near){
-    var remain = WHOLIDAY_MIN - (parseInt(near.amt)||0);
+    var remain = _whL - (parseInt(near.amt)||0);
     html += '<div class="uc-near">\uD83D\uDD25 '+rc2Esc(near.name)+' '+(parseInt(near.amt)||0).toLocaleString()+'\uc6d0 \u2014 \uc6cc\ud0b9\ud640\ub9ac\ub370\uc774\uae4c\uc9c0 '+remain.toLocaleString()+'\uc6d0 \ub0a8\uc558\uc5b4\uc694!</div>';
   }
   html += '</div>';
@@ -9903,7 +9930,7 @@ function renderTop10() {
   var _past = (typeof _perfIsPast==='function') && _perfIsPast();
   var st = document.getElementById('perfSecTitle'); if(st) st.textContent='🏆 '+_mn+'월 유니스 업적 현황';
   var tt = document.getElementById('topListTitle'); if(tt) tt.textContent='🏆 보장월초 TOP 10';
-  var ts = document.getElementById('topListSub'); if(ts) ts.innerHTML=_mn+'월 누계 · 일시납 제외 · 🦄100만↑ ✈️70만↑'+(_perfRecOn(_selYm+'-01') ? ' <b style="color:#B25E09">종신 적용 기준</b>' : '');
+  var ts = document.getElementById('topListSub'); if(ts) ts.innerHTML=_mn+'월 누계 · 일시납 제외 · 🦄100만↑ ✈️'+_whMan(_selYm)+'만↑'+(_perfRecOn(_selYm+'-01') ? ' <b style="color:#B25E09">종신 적용 기준</b>' : '');
   if(_past){ return; } // 지난달 조회 중엔 _renderPastBojang 이 담당 (덮어쓰기 방지)
   // first paint: the month's full list (fetched by renderActTop4 for all FPs), else the bundle's top 5,
   // else the local log for users who hold everyone; others wait for the server list
@@ -9957,12 +9984,12 @@ function _dashTopRows(){
 }
 function _dashTopHtml(rows, empty){
   if(!rows || !rows.length) return '<div style="text-align:center;padding:24px;color:var(--text2);font-size:13px">'+empty+'</div>';
-  var medals = ['🥇','🥈','🥉'], h = '';
+  var medals = ['🥇','🥈','🥉'], h = '', _whL = _whMin(_dashYm());   // 360
   for(var i=0;i<rows.length && i<10;i++){
     var fp = rows[i], isB = _dashIsBravo(fp.branch), isA = !isB && _dashIsAlpha(fp.branch);
     // 255: 보장월초 stays the number and the order; the applied amount gives 🦄 / ✈️ and shows under a cut row
     var a = parseInt(fp.amt,10)||0, rc = _perfRowRec(fp);
-    var bdg = rc >= UNICORN_MIN ? '<span class="bdg">🦄</span>' : (rc >= WHOLIDAY_MIN ? '<span class="bdg">✈️</span>' : '');
+    var bdg = rc >= UNICORN_MIN ? '<span class="bdg">🦄</span>' : (rc >= _whL ? '<span class="bdg">✈️</span>' : '');
     var sub = rc < a ? '<span class="sub">'+_perfRecLabel(fp.cut)+' '+rc.toLocaleString()+'원</span>' : '';
     h += '<div class="dash-top-row v2">'+
       (i<3 ? '<span class="rk" style="font-size:13px">'+medals[i]+'</span>' : '<span class="rk" style="font-size:11px;color:var(--text3)">'+(i+1)+'</span>')+
@@ -17228,7 +17255,7 @@ function _perfShareText(){
   for (var u=0;u<ucSrc.length;u++){
     var ua = _perfRowRec(ucSrc[u]);
     if (ua >= UNICORN_MIN) ucU.push(ucSrc[u]);
-    if (ua >= WHOLIDAY_MIN) ucW.push(ucSrc[u]);
+    if (ua >= _whMin(getCurrentYM())) ucW.push(ucSrc[u]);   // 360
   }
   ucU.sort(_perfByRec);
   ucW.sort(_perfByRec);
@@ -30245,7 +30272,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 359;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 360;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
