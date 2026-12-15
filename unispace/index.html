@@ -1749,6 +1749,9 @@ body.pension-off .sa-pension, body.pension-off .sag .ps-on { display: none; }
 }
 .vid-frame-wrap { position: relative; width: 100%; aspect-ratio: 9 / 16; max-height: 82vh; background: #000; }
 .vid-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vid-frame-wrap video { position: absolute; inset: 0; width: 100%; height: 100%; display: none; background: #000; object-fit: contain; }
+.vid-frame-wrap.file-vid video { display: block; }
+.vid-frame-wrap.file-vid iframe, .vid-frame-wrap.file-vid #vidPlayer { display: none; }
 /* 가로(16:9) 영상용 */
 .vid-box.landscape { max-width: 720px; }
 .vid-box.landscape .vid-frame-wrap { aspect-ratio: 16 / 9; }
@@ -7058,7 +7061,7 @@ var TOOL_VIDEOS = {
   carefit: { id: 'jvSS1-bKHGc', title: '올라이프 케어핏 소개 영상' },
   nohupai: { id: 'KzIj5g6jrdM', title: '노후파이클래스 소개 영상' },
   jenius:  { id: '', title: '제니스 케어맵 소개 영상' },
-  lifedesign: { id: '_LrViA_Tc20', title: '유니스 라이프 디자인 홍보영상' },
+  lifedesign: { id: '_LrViA_Tc20', src: 'video/lifedesign-ab.mp4', poster: 'video/lifedesign-ab-poster.jpg', title: '유니스 라이프 디자인 홍보영상', orient: 'landscape' },
   recruitNew:    { id: 'twE9ekB5QEY', title: '유니스 FP 이야기 · 신인FP', orient: 'landscape' },
   recruitCareer: { id: '0awkz4w2SVw', title: '유니스 리크루팅 · 경력FP', orient: 'landscape' }
 };
@@ -7104,8 +7107,47 @@ function openToolVideo(key, ev) {
   var vbox = document.querySelector('#vidOverlay .vid-box');
   if (vbox) { if (v.orient === 'landscape') vbox.classList.add('landscape'); else vbox.classList.remove('landscape'); }
   if (ov) ov.classList.add('open');
+  if (v.src) { _mountFileVideo(v); return false; }
+  _hideFileVideo();
   _loadYTApi(function(){ _mountPlayer(v.id); });
   return false;
+}
+
+/* 자체 영상 파일 (유튜브 없이 그 자리에서 재생) */
+var _fileVidOn = false;
+function _mountFileVideo(v) {
+  var wrap = document.querySelector('#vidOverlay .vid-frame-wrap');
+  if (!wrap) return;
+  if (_ytPlayer && _ytPlayer.stopVideo) { try { _ytPlayer.stopVideo(); } catch(e) {} }
+  wrap.classList.add('file-vid');
+  var el = document.getElementById('vidFile');
+  if (!el) {
+    el = document.createElement('video');
+    el.id = 'vidFile';
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+    el.setAttribute('controls', '');
+    el.setAttribute('controlsList', 'nodownload');
+    el.setAttribute('preload', 'auto');
+    el.addEventListener('ended', function(){ var r = document.getElementById('vidReplay'); if (r) r.classList.add('show'); });
+    el.addEventListener('play', function(){ var r = document.getElementById('vidReplay'); if (r) r.classList.remove('show'); });
+    wrap.insertBefore(el, wrap.firstChild);
+  }
+  if (el.getAttribute('src') !== v.src) {
+    if (v.poster) el.setAttribute('poster', v.poster);
+    el.setAttribute('src', v.src);
+  }
+  try { el.currentTime = 0; } catch(e) {}
+  _fileVidOn = true;
+  var p = el.play();
+  if (p && p.catch) p.catch(function(){});
+}
+function _hideFileVideo() {
+  var wrap = document.querySelector('#vidOverlay .vid-frame-wrap');
+  if (wrap) wrap.classList.remove('file-vid');
+  var el = document.getElementById('vidFile');
+  if (el) { try { el.pause(); } catch(e) {} }
+  _fileVidOn = false;
 }
 
 /* 가로모드 토글: 세로 화면(모바일)은 CSS 회전, 가로 화면(PC)은 회전 없이 꽉 채움 */
@@ -7198,6 +7240,7 @@ function _mountPlayer(id) {
 function replayToolVideo() {
   var r = document.getElementById('vidReplay');
   if (r) r.classList.remove('show');
+  if (_fileVidOn) { var fv = document.getElementById('vidFile'); if (fv) { fv.currentTime = 0; fv.play(); } return; }
   if (_ytPlayer && _ytPlayer.seekTo) {
     _ytPlayer.seekTo(0);
     _ytPlayer.playVideo();
@@ -7210,6 +7253,7 @@ function closeToolVideo() {
   _exitLandscapeFullscreen();
   var ov = document.getElementById('vidOverlay');
   if (ov) ov.classList.remove('open');
+  _hideFileVideo();
   // 재생 중단 (소리 끊기)
   if (_ytPlayer && _ytPlayer.stopVideo) {
     try { _ytPlayer.stopVideo(); } catch(e) {}
@@ -30272,7 +30316,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 360;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 361;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
