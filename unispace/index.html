@@ -30403,7 +30403,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 372;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 373;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
@@ -42704,7 +42704,7 @@ function jfKakao(){
 //    대표 (두 지점) · 지점장 (자기 지점) → 후보자 풀 현황 (월별 · 추천한 FP · 비고 메모 · 삭제)
 //  같은 연락처는 먼저 등록한 분 것 (서버가 막고 알려 줘요). 서버는 fp + gojiTok 로 본인 · 지점장을 다시 확인해요.
 // ============================================================
-var _rs = { mode:'', mine:null, pool:null, err:'', auth:true, busy:false, deep:'', ym:'', br:'all', loading:false, fresh:'', cid:'', seen:'', back:false };
+var _rs = { lock:null, mode:'', mine:null, pool:null, err:'', auth:true, busy:false, deep:'', ym:'', br:'all', loading:false, fresh:'', cid:'', seen:'', back:false };
 try { var _rsQ = new URLSearchParams(location.search); if (_rsQ.get('open') === 'rcsub') _rs.deep = String(_rsQ.get('s') || '') || '-'; } catch (e) {}
 
 function _rsUid(){ return String((currentUser && currentUser.id) || '').trim(); }
@@ -42749,11 +42749,41 @@ function rsOpen(mode){
   _rs.mode = mode || (_rsIsMgr() ? 'pool' : 'add');
   _rs.back = _rs.mode === 'add' && _rsIsMgr();
   var ov = document.getElementById('rsOv');
-  if (!ov) { ov = document.createElement('div'); ov.className = 'rs-ov'; ov.id = 'rsOv'; ov.innerHTML = '<div class="rs-md" role="dialog" aria-modal="true" id="rsMd"></div>'; ov.addEventListener('click', function(e){ if (e.target === ov) rsClose(); }); document.body.appendChild(ov); }
+  if (!ov) { ov = document.createElement('div'); ov.className = 'rs-ov'; ov.id = 'rsOv'; ov.innerHTML = '<div class="rs-md" role="dialog" aria-modal="true" id="rsMd"></div>'; ov.addEventListener('click', function(e){ if (e.target === ov) rsClose(); }); _rsGuard(ov); document.body.appendChild(ov); }
+  _rsLock(true);
   rsRender(true);
   if (_rs.mode === 'pool') rsLoadPool(); else if (!_rs.back) rsLoadMine();
 }
-function rsClose(){ var o = document.getElementById('rsOv'); if (o) o.parentNode.removeChild(o); _rs.mode = ''; }
+function rsClose(){ var o = document.getElementById('rsOv'); if (o) o.parentNode.removeChild(o); _rs.mode = ''; _rsLock(false); }
+// 370: while the sheet is open, a finger drag must never pull-to-refresh (or scroll) the home screen behind it (대표 12-16 18:32)
+function _rsLock(on){
+  var de = document.documentElement, b = document.body;
+  if (on) {
+    if (_rs.lock) return;
+    _rs.lock = { o:b.style.overflow, ob:b.style.overscrollBehaviorY, od:de.style.overscrollBehaviorY };
+    b.style.overflow = 'hidden'; b.style.overscrollBehaviorY = 'none'; de.style.overscrollBehaviorY = 'none';
+  } else if (_rs.lock) {
+    b.style.overflow = _rs.lock.o; b.style.overscrollBehaviorY = _rs.lock.ob; de.style.overscrollBehaviorY = _rs.lock.od; _rs.lock = null;
+  }
+}
+// let a drag through only when something inside the sheet can still scroll that way; otherwise cancel it
+function _rsGuard(ov){
+  var lx = 0, ly = 0;
+  ov.addEventListener('touchstart', function(e){ if (e.touches && e.touches.length === 1) { lx = e.touches[0].clientX; ly = e.touches[0].clientY; } }, { passive:true });
+  ov.addEventListener('touchmove', function(e){
+    if (!e.touches || e.touches.length !== 1) return;
+    var x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - lx, dy = y - ly; lx = x; ly = y;
+    if (!dx && !dy) return;
+    var hz = Math.abs(dx) > Math.abs(dy);
+    for (var n = e.target; n && n.nodeType === 1 && n !== ov; n = n.parentElement) {
+      var cs = window.getComputedStyle(n);
+      if (hz) {
+        if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1 && (dx < 0 ? n.scrollLeft + n.clientWidth < n.scrollWidth - 1 : n.scrollLeft > 0)) return;
+      } else if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 && (dy < 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return;
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive:false });
+}
 function rsOpenFromPush(){ rsOpen(_rsIsMgr() ? 'pool' : 'add'); }
 function rsRender(full){
   var md = document.getElementById('rsMd'); if (!md) return;
