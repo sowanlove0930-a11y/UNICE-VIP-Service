@@ -3899,6 +3899,10 @@ body.theme-light .wac-done { background: rgba(22,163,74,.15); color: #15803D; }
 /* 후보자 풀 */
 .rs-addbtn { width:100%; display:flex; align-items:center; justify-content:center; gap:6px; padding:12px; border-radius:13px; border:1.5px dashed #B9A2E8; background:#F7F3FE; color:#5B36B0; font-family:inherit; font-size:14.5px; font-weight:800; cursor:pointer; }
 .rs-addbtn span { font-size:18px; line-height:1; }
+.rs-acts { display:flex; gap:8px; }
+.rs-acts .rs-addbtn { flex:1; min-width:0; }
+.rs-shbtn { flex:none; padding:12px 14px; border-radius:13px; border:1.5px solid #F2D24A; background:#FEE500; color:#3A2A00; font-family:inherit; font-size:14.5px; font-weight:900; cursor:pointer; white-space:nowrap; }
+.rs-shbtn:active { transform:scale(.97); }
 .rs-seg { display:flex; gap:4px; padding:4px; border-radius:12px; background:#EFEAF8; margin-top:12px; }
 .rs-seg button { flex:1; padding:8px 0; border:0; border-radius:9px; background:transparent; font-family:inherit; font-size:13px; font-weight:800; color:#7D7494; cursor:pointer; }
 .rs-seg button.on { background:#fff; color:#1A2744; box-shadow:0 2px 6px rgba(26,39,68,.1); }
@@ -30453,7 +30457,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 374;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 375;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
@@ -43001,7 +43005,8 @@ function _rsRenderPool(md){
   if (pa) h += '<div class="rs-tabs"><button type="button" class="' + (_rs.tab !== 'pts' ? 'on' : '') + '" onclick="rsTab(\'pool\')">📮 후보자 <b>' + all.length + '</b></button>' +
     '<button type="button" class="' + (_rs.tab === 'pts' ? 'on' : '') + '" onclick="rsTab(\'pts\')">🎁 포인트' + (dueN ? ' <i>' + dueN + '</i>' : '') + '</button></div>';
   if (pa && _rs.tab === 'pts') { md.innerHTML = h + _rsPtsAllHtml(pa, all); return; }
-  h += '<button type="button" class="rs-addbtn" onclick="rsOpen(\'add\')"><span>＋</span> 후보자 등록</button>';
+  h += '<div class="rs-acts"><button type="button" class="rs-addbtn" onclick="rsOpen(\'add\')"><span>＋</span> 후보자 등록</button>' +
+    '<button type="button" class="rs-shbtn" id="rsShBtn" onclick="rsShare()">💬 카톡 공유</button></div>';
   if (boss) h += '<div class="rs-seg">' + [['all','전체'],['alpha','⚡ 알파'],['bravo','🌊 브라보']].map(function(x){ return '<button type="button" class="' + (_rs.br === x[0] ? 'on' : '') + '" onclick="rsPoolBr(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
   h += '<div class="rs-yms">' + yms.map(function(ym){ return '<button type="button" class="' + (_rs.ym === ym ? 'on' : '') + '" onclick="rsPoolYm(\'' + ym + '\')">' + _rsYmLbl(ym) + ' 추천 <b>' + (cnt[ym] || 0) + '</b></button>'; }).join('') + '</div>';
   var list = all.filter(function(r){ return r.ym === _rs.ym; });
@@ -43014,6 +43019,45 @@ function _rsRenderPool(md){
   } else h += '<div class="rs-none">' + _rsYmLbl(_rs.ym) + '에 등록된 후보자가 아직 없어요</div>';
   md.innerHTML = h;
   for (var k in keep) { var ta = md.querySelector('textarea[data-mm="' + k + '"]'); if (ta && ta !== document.activeElement) ta.value = keep[k]; }
+}
+// ── 💬 카톡 공유 (375): 대표 · 지점장만 (후보자 풀 자체가 둘만 열림). 지금 보는 달 · 지점 그대로.
+function _rsBrAb(b){ return b === 'bravo' ? '브' : '알'; }
+function _rsNowTag(){ var t = new Date(); return (t.getMonth() + 1) + '/' + t.getDate() + '일 ' + t.getHours() + ':' + ('0' + t.getMinutes()).slice(-2) + ' 기준'; }
+function _rsShareScope(){   // '' = 알파 + 브라보 (대표 전체), else 지점 이름
+  if (_rsBoss()) return _rs.br === 'bravo' ? '브라보' : _rs.br === 'alpha' ? '알파' : '';
+  return ((typeof _recruitMyBranch === 'function') ? _recruitMyBranch() : 'alpha') === 'bravo' ? '브라보' : '알파';
+}
+function _rsShareRows(){ var boss = _rsBoss(); return (_rs.pool || []).filter(function(r){ return r.ym === _rs.ym && (!boss || _rs.br === 'all' || r.branch === _rs.br); }); }
+function _rsManP(n){ n = Math.round(+n || 0); var m = Math.floor(n / 10000), c = Math.floor(n % 10000 / 1000), r = n % 1000;
+  var s = (m ? m + '만' : '') + (c ? (m ? ' ' : '') + c + '천' : '') + (r ? (m || c ? ' ' : '') + r : ''); return (s || '0') + 'P'; }
+// 대표 12-21 11:54 양식: [추천 FP] 지점별 · 「1. 정○○ 2명(배민 4천P)」. 명단(번호)은 안 함 (대표 「이건 안해도 되겠다」).
+function _rsShareStat(){
+  var rows = _rsShareRows(), sc = _rsShareScope(), pa = _rs.ptsAll, pts = {};
+  ((pa && pa.list) || []).forEach(function(x){ pts[String(x.fp).toLowerCase()] = x; });
+  var out = '*후보자 추천 현황(' + _rsNowTag() + ')\n\n[' + _rsYmLbl(_rs.ym) + ' 추천 ' + rows.length + '명' + (sc ? ' · ' + sc : '') + ']\n';
+  var a = rows.filter(function(r){ return r.branch !== 'bravo'; }).length;
+  if (!sc) out += '-알파 ' + a + '명 · 브라보 ' + (rows.length - a) + '명\n';
+  function fpLines(list){
+    var by = {}, ord = [];
+    list.forEach(function(r){ var k = String(r.fp || r.fpName).toLowerCase(); if (!by[k]) { by[k] = { n:r.fpName || r.fp, c:0, p:pts[k] }; ord.push(k); } by[k].c++; });
+    ord.sort(function(x, y){ return by[y].c - by[x].c || ((by[y].p && +by[y].p.bal) || 0) - ((by[x].p && +by[x].p.bal) || 0); });
+    if (!ord.length) return '아직 없어요\n';
+    return ord.map(function(k, i){ var x = by[k], bal = x.p ? +x.p.bal || 0 : 0, g = x.p ? _rsGift(x.p.pick) : null;
+      return (i + 1) + '. ' + x.n + ' ' + x.c + '명' + (bal > 0 ? '(' + (g ? g.n + ' ' : '') + _rsManP(bal) + ')' : '') + '\n'; }).join('');
+  }
+  out += '\n[추천 FP]\n';
+  if (sc) out += fpLines(rows);
+  else out += '\n알파\n' + fpLines(rows.filter(function(r){ return r.branch !== 'bravo'; })) + '\n브라보\n' + fpLines(rows.filter(function(r){ return r.branch === 'bravo'; }));
+  return out.replace(/\n+$/, '');
+}
+function rsShare(){
+  if (!_rsIsMgr() || !_rs.pool) return;
+  var text = _rsShareStat(); _rs.shLast = text;
+  var isMobileDev = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isMobileDev && navigator.share) { navigator.share({ text: text }).catch(function(){}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ showToast('📋 복사되었습니다. 카톡에 붙여넣기 하세요', 2500); }).catch(function(){ _perfShareFallback(text); });
+  } else _perfShareFallback(text);
 }
 function rsTab(t){ _rs.tab = t; rsRender(); var md = document.getElementById('rsMd'); if (md) md.scrollTop = 0; }
 function _rsPtsAllHtml(pa, rowsShown){
