@@ -481,16 +481,6 @@ b,strong{font-weight:700;}
 }
 .mode-btn[data-v="premium"].on{background:var(--ink);border-color:var(--ink);color:#fff;}
 
-/* ── FP 로그인 모달 ── */
-#fpModal{position:fixed;inset:0;background:rgba(31,31,31,.45);display:flex;align-items:center;justify-content:center;z-index:9999;}
-#fpModal.hidden{display:none;}
-.fp-modal-card{background:var(--canvas);border:1px solid var(--hair);border-radius:16px;padding:36px 40px;width:380px;box-shadow:rgba(0,0,0,.12) 0 16px 48px -8px;}
-.fp-spinner{display:none;width:18px;height:18px;border:2.5px solid rgba(31,31,31,.15);border-top-color:var(--ink);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
-#fpModal.loading .fp-spinner{display:block;}
-#fpModal.loading #fpInput{opacity:.4;pointer-events:none;}
-#fpModal.loading #fpLoadMsg{display:block;}
-#fpLoadMsg{display:none;font-size:12px;color:var(--steel);margin-top:10px;text-align:center;}
-@keyframes spin{to{transform:rotate(360deg);}}
 
 /* 선셋 스트라이프 */
 .ug-stripe{height:4px;flex-shrink:0;background:linear-gradient(90deg,#cc3a05 0%,#fa520f 22%,#ffa110 48%,#ffd900 74%,#fff8e0 100%);}
@@ -504,8 +494,28 @@ b,strong{font-weight:700;}
 <script>
 var UGOBI_GAS_URL = 'https://script.google.com/macros/s/AKfycbxbGSSVpU-ljBcHPbFfHQbKjmQjQKmZ6OO6N9FWMKVruguaQpZ_N2zeqV41E49Zg3aO8A/exec';
 var UNISPACE_GAS_URL = 'https://script.google.com/macros/s/AKfycbx3dE8zn0pkrjsklnrWP-dLUJQ_PyLfVPGd49YsX28U-Wc6ifM4TxdNBgB14b9bOyvL/exec';
+/* 유니스페이스가 주소에 붙여 준 사번을 읽고 주소에서는 지운다. 새로고침은 되고, 복사한 주소나 즐겨찾기로는 열리지 않는다 */
+function ugobiEntryCode(){
+  var KEY='ugobi_entry', fp='';
+  try{
+    var qp=new URLSearchParams(location.search);
+    fp=qp.get('fp')||'';
+    // 케어핏2.0에서 사번 없이 넘어온 경우 케어핏이 저장한 사번 재사용 (같은 도메인)
+    if(!fp && qp.get('from')==='carefit2') fp=localStorage.getItem('carefit_fp_code')||'';
+  }catch(e){}
+  fp=String(fp).trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
+  try{
+    if(fp){
+      sessionStorage.setItem(KEY,fp);
+      if(sessionStorage.getItem(KEY)===fp) history.replaceState(null,'',location.pathname);
+    } else {
+      fp=sessionStorage.getItem(KEY)||'';
+    }
+  }catch(e){}
+  return fp;
+}
 var fpState = {
-  fpCode: localStorage.getItem('ugobi_fp') || '',
+  fpCode: ugobiEntryCode(),
   fpInfo: null
 };
 
@@ -690,34 +700,6 @@ function cmUpdateSlide() {
 
 </script>
 
-<!-- ── FP 로그인 모달 ── -->
-<div id="fpModal">
-  <div class="fp-modal-card">
-    <div style="text-align:center;margin-bottom:24px;">
-      <div style="display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:6px 14px;font-size:15px;font-weight:700;letter-spacing:1px;margin-bottom:8px;">U고비</div>
-      <div style="font-size:13px;color:var(--muted);">보험료 다이어트 프로그램</div>
-    </div>
-    <div style="font-size:15px;font-weight:700;margin-bottom:6px;">FP 사번을 입력해주세요</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:18px;">예: h2502969 &nbsp;/&nbsp; ktk01</div>
-    <input id="fpInput" type="text" placeholder="FP 사번"
-      style="width:100%;background:var(--canvas);border:1px solid var(--hair-strong);
-             border-radius:8px;color:var(--text);font-family:inherit;font-size:16px;font-weight:500;
-             padding:13px 16px;outline:none;box-sizing:border-box;margin-bottom:12px;"
-      onfocus="this.style.borderColor='var(--primary)'"
-      onblur="this.style.borderColor='var(--hair-strong)'"
-      onkeydown="if(event.key==='Enter') saveFp()">
-    <button id="fpConfirmBtn" onclick="saveFp()"
-      style="width:100%;padding:15px;border-radius:8px;border:none;cursor:pointer;
-             background:var(--primary);
-             font-family:inherit;font-size:16px;font-weight:700;color:#fff;
-             display:flex;align-items:center;justify-content:center;gap:10px;">
-      <div class="fp-spinner"></div>
-      <span id="fpBtnText">확인</span>
-    </button>
-    <div id="fpLoadMsg">🔍 등록 여부 확인 중입니다...</div>
-    <div id="fpErr" style="color:#d8271b;font-size:13px;margin-top:10px;display:none;text-align:center;"></div>
-  </div>
-</div>
 
 <!-- ══ U고비 스플래시 화면 ══ -->
 <div id="splashScreen" style="
@@ -792,25 +774,6 @@ function cmUpdateSlide() {
       splash.style.opacity = '0';
       setTimeout(function(){
         splash.style.display = 'none';
-        // UNISPACE에서 사번 넘겨주면 자동 진입
-        var didAuto = false;
-        try {
-          var qp = new URLSearchParams(location.search);
-          var urlFp = qp.get('fp');
-          // 케어핏2.0에서 사번 없이 넘어온 경우 케어핏이 저장한 사번 재사용 (같은 도메인)
-          if (!urlFp && qp.get('from')==='carefit2') {
-            try { urlFp = localStorage.getItem('carefit_fp_code') || ''; } catch(e2) {}
-          }
-          if (urlFp) { ugobiAutoEnter(urlFp); didAuto = true; }
-        } catch(e) {}
-        if (didAuto) return;
-        // FP 로그인 체크 — 저장된 코드 없으면 모달 표시
-        var modal=document.getElementById('fpModal');
-        var savedCode=localStorage.getItem('ugobi_fp')||'';
-        if(modal && !savedCode && UGOBI_GAS_URL!=='UGOBI_GAS_URL_HERE'){
-          modal.classList.remove('hidden');
-          setTimeout(function(){ var inp=document.getElementById('fpInput'); if(inp) inp.focus(); },100);
-        }
       }, 500);
     });
   }
@@ -841,7 +804,7 @@ function cmUpdateSlide() {
 }
 </style>
 
-<div id="ugobi-gate">
+<div id="ugobi-gate" style="display:none">
   <div class="ugobi-gate-card">
 
     <!-- 상단 비주얼 배너 (선셋) -->
@@ -879,31 +842,27 @@ function cmUpdateSlide() {
       </div>
     </div>
 
-    <!-- 하단 로그인 영역 -->
-    <div style="padding:28px 36px 32px;">
-      <div style="font-size:13px;color:var(--steel);margin-bottom:12px;font-weight:500;">비밀번호를 입력하세요</div>
-      <input id="ugobiPwInput" type="password" placeholder="비밀번호 입력"
-        style="width:100%;background:var(--canvas);border:1px solid var(--hair-strong);
-               border-radius:8px;color:var(--ink);font-family:inherit;font-size:16px;font-weight:500;
-               padding:13px 16px;outline:none;box-sizing:border-box;
-               transition:border-color .15s;margin-bottom:12px;"
-        onfocus="this.style.borderColor='var(--primary)'"
-        onblur="this.style.borderColor='var(--hair-strong)'"
-        onkeydown="if(event.key==='Enter')ugobiCheckPw()">
-      <button onclick="ugobiCheckPw()"
-        style="width:100%;padding:14px;border-radius:8px;border:none;
-               background:var(--primary);
-               color:#fff;font-family:inherit;font-size:16px;font-weight:700;
-               cursor:pointer;transition:all .2s;"
-        onmouseover="this.style.background='var(--primary-deep)';"
-        onmouseout="this.style.background='var(--primary)';">
-        보험료 다이어트 시작하기
-      </button>
-      <div id="ugobiPwErr" style="display:none;color:#d8271b;font-size:13px;font-weight:700;margin-top:12px;text-align:center;"></div>
+    <!-- 유니스페이스 전용 안내 -->
+    <div style="padding:28px 36px 32px;text-align:center;">
+      <div id="ugGateT" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:8px;">유니스페이스에서 접속해 주세요</div>
+      <div id="ugGateS" style="font-size:14px;line-height:1.7;color:var(--slate);margin-bottom:22px;">U고비는 유니스페이스 전용 프로그램입니다.<br>로그인 후 「상담 모드」에서 U고비를 선택해 주세요.</div>
+      <a href="https://unice-vip.co.kr/unispace/index.html"
+        style="display:block;padding:14px;border-radius:8px;background:var(--primary);color:#fff;font-size:16px;font-weight:700;text-decoration:none;">유니스페이스로 이동</a>
     </div>
 
   </div>
 </div>
+<script>
+function ugobiLock(title,sub){
+  if(title){
+    document.getElementById('ugGateT').textContent=title;
+    document.getElementById('ugGateS').textContent=sub;
+  }
+  try{sessionStorage.removeItem('ugobi_entry');}catch(e){}
+  document.getElementById('ugobi-gate').style.display='flex';
+}
+if(!fpState.fpCode) ugobiLock();
+</script>
 
 <div id="app">
 
@@ -916,7 +875,7 @@ function cmUpdateSlide() {
   <div class="hdr-right">
     <div class="hdr-date">업데이트 기준일 2026-11-16</div>
     <button class="roadmap-btn" onclick="openRoadmap()">📋 U고비 로드맵</button>
-    <div id="fpDisplay" onclick="openChangeFp()" title="클릭하여 코드 변경" style="cursor:pointer;background:rgba(31,31,31,.07);border:1px solid rgba(31,31,31,.15);border-radius:8px;padding:5px 14px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;">내 코드 <span id="fpName" style="color:var(--gold);font-weight:700;">-</span></div>
+    <div id="fpDisplay" style="background:rgba(31,31,31,.07);border:1px solid rgba(31,31,31,.15);border-radius:8px;padding:5px 14px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;">내 코드 <span id="fpName" style="color:var(--gold);font-weight:700;">-</span></div>
     <button class="btn-reset" id="btnReset">초기화</button>
   </div>
 </div>
@@ -1026,7 +985,7 @@ function cmUpdateSlide() {
         <div class="btn-row">
           <button class="sel-btn addon-btn" id="btnSurg">
             ✂️ 5종수술
-            <span class="addon-amt">수술당 ~2,000만</span>
+            <span class="addon-amt">수술당 1천~2천만</span>
           </button>
           <button class="sel-btn addon-btn" id="btnNsurg">
             🔧 N대수술
@@ -1034,7 +993,7 @@ function cmUpdateSlide() {
           </button>
           <button class="sel-btn addon-btn" id="btnCare">
             🏥 간병인
-            <span class="addon-amt">일당 10만원</span>
+            <span class="addon-amt">일당 15만원 이상</span>
           </button>
         </div>
         <div id="addonAgeNote" class="addon-note hidden">
@@ -2977,33 +2936,43 @@ var D3 = {
   }
 };
 
-/* 종합보험 40세 기준 */
-var DCOMP = {
-  M:[
-    {co:'하나손보',t:'nonlife',cancer:15100,pseudo:1800,brain:12270,heart:7000,surg:52369,care:28564,nsurg:25736},
-    {co:'KB손보',  t:'nonlife',cancer:15380,pseudo:3040,brain:13210,heart:9720,surg:24476,care:31276,nsurg:41762},
-    {co:'현대해상',t:'nonlife',cancer:15881,pseudo:2620,brain:13555,heart:10705,surg:44112,care:29086,nsurg:66612},
-    {co:'메리츠화재',t:'nonlife',cancer:16040,pseudo:1790,brain:13520,heart:8550,surg:46160,care:21041,nsurg:36022},
-    {co:'농협손보',t:'nonlife',cancer:16650,pseudo:5570,brain:12570,heart:7080,surg:37335,care:41381,nsurg:40374},
-    {co:'롯데손보',t:'nonlife',cancer:16270,pseudo:2250,brain:14930,heart:9100,surg:39216,care:34831,nsurg:23139},
-    {co:'흥국화재',t:'nonlife',cancer:16550,pseudo:2980,brain:13950,heart:8500,surg:67384,care:36314,nsurg:42464},
-    {co:'DB손보',  t:'nonlife',cancer:17300,pseudo:2420,brain:12330,heart:6040,surg:28410,care:33730,nsurg:34118},
-    {co:'삼성화재',t:'nonlife',cancer:17480,pseudo:3200,brain:12590,heart:8890,surg:67076,care:26695,nsurg:37603},
-    {co:'한화손보',t:'nonlife',cancer:17150,pseudo:3280,brain:14910,heart:11300,surg:57934,care:34652,nsurg:28351}
-  ],
-  F:[
-    {co:'하나손보',t:'nonlife',cancer:11530,pseudo:4800,brain:11490,heart:3160,surg:53632,care:34716,nsurg:18500},
-    {co:'KB손보',  t:'nonlife',cancer:12690,pseudo:7120,brain:11740,heart:4300,surg:30730,care:33376,nsurg:35581},
-    {co:'현대해상',t:'nonlife',cancer:12008,pseudo:7360,brain:12307,heart:4925,surg:44693,care:30264,nsurg:40570},
-    {co:'메리츠화재',t:'nonlife',cancer:12210,pseudo:6360,brain:11890,heart:3790,surg:48837,care:29863,nsurg:32455},
-    {co:'농협손보',t:'nonlife',cancer:9930, pseudo:8510,brain:9710, heart:3180,surg:34853,care:39450,nsurg:30798},
-    {co:'롯데손보',t:'nonlife',cancer:13000,pseudo:6250,brain:13150,heart:4160,surg:40709,care:38198,nsurg:22454},
-    {co:'흥국화재',t:'nonlife',cancer:12570,pseudo:6520,brain:12200,heart:3650,surg:63785,care:50424,nsurg:25967},
-    {co:'DB손보',  t:'nonlife',cancer:13590,pseudo:7220,brain:11700,heart:4610,surg:32967,care:33932,nsurg:30502},
-    {co:'삼성화재',t:'nonlife',cancer:13850,pseudo:8100,brain:11900,heart:4360,surg:68227,care:27952,nsurg:19243},
-    {co:'한화손보',t:'nonlife',cancer:13570,pseudo:7350,brain:12960,heart:4520,surg:69131,care:41932,nsurg:21502}
-  ]
+/* 수술 · 간병 40세 요율: 비교가이드북 2026년 11월, 손보 10사. [월 보험료, 최대 가입금액(5종 · N대 만원, 간병인 일당 만원)]
+   5종 = 질병 5종수술, 간병인 = 질병 + 상해. null = 일당 15만원 가입 불가 또는 요율 없음 */
+var ADDON = {
+  M:{
+    '하나손보':[[76194,2000],[27108,1000],[33907,15]],
+    'KB손보':[[24476,1000],[41762,2000],[52047,20]],
+    '현대해상':[[45979,2000],[60302,2000],[36621,15]],
+    '메리츠화재':[[53251,2000],[35502,1000],[25036,15]],
+    '농협손보':[[37335,1000],[40374,2000],[51556,15]],
+    '롯데손보':[[39216,2000],[23139,1000],[41772,15]],
+    '흥국화재':[[67384,2000],[41341,1000],[36314,20]],
+    'DB손보':[[35206,1000],[39107,1000],[37712,15]],
+    '삼성화재':[[62619,2000],[35918,4000],null],
+    '한화손보':[[57934,2000],[28351,1000],[29182,15]]
+  },
+  F:{
+    '하나손보':[[80272,2000],[25730,1000],[41914,15]],
+    'KB손보':[[30730,1000],[35581,2000],[59067,20]],
+    '현대해상':[[46611,2000],[28650,2000],[41323,15]],
+    '메리츠화재':[[56322,2000],[32413,1000],[37107,15]],
+    '농협손보':[[38638,1000],[29058,2000],[54135,15]],
+    '롯데손보':[[40709,2000],null,[45791,15]],
+    '흥국화재':[[63785,2000],[27286,1000],[50424,20]],
+    'DB손보':[[33327,1000],[36093,1000],[35995,15]],
+    '삼성화재':[[63251,2000],[24172,4000],null],
+    '한화손보':[[69131,2000],[21502,1000],[35017,15]]
+  }
 };
+/* 진단비는 위 일반심사 40세 요율을 그대로 쓴다 */
+var DCOMP = {};
+['M','F'].forEach(function(g){
+  DCOMP[g]=D3.normal[40][g].filter(function(r){return ADDON[g][r.co];}).map(function(r){
+    var a=ADDON[g][r.co],o={co:r.co,t:r.t,cancer:r.cancer,pseudo:r.pseudo,brain:r.brain,heart:r.heart,lim:{}};
+    ['surg','nsurg','care'].forEach(function(k,i){ if(a[i]){o[k]=a[i][0];o.lim[k]=a[i][1];} });
+    return o;
+  });
+});
 
 /* 간편심사 355 40세 기준 */
 var D355 = {
@@ -3069,7 +3038,9 @@ function getRows(){
 
   /* 수술/간병 담보 ON 시 → 무조건 DCOMP 손보10사 40세 기준 */
   if(S.useSurg||S.useNsurg||S.useCare){
-    return DCOMP[g]||DCOMP.M;
+    return (DCOMP[g]||DCOMP.M).filter(function(r){
+      return (!S.useSurg||r.surg)&&(!S.useNsurg||r.nsurg)&&(!S.useCare||r.care);
+    });
   }
   /* 3대질병 — 심사 유형별 */
   if(e==='normal'){
@@ -3099,116 +3070,72 @@ function calcTotal(r){
   return Math.round(base);
 }
 
-/* 복합설계: 담보별 최저가 회사 3사 이내 */
+/* 진단비를 고를 회사: 수술 · 간병을 함께 볼 때는 손보 10사 전체 */
+function diagRows(rows){
+  return (S.useSurg||S.useNsurg||S.useCare)?(DCOMP[S.gender]||DCOMP.M):rows;
+}
+/* 고른 진단비와 금액. 암과 유사암은 같은 회사로 묶는다 */
+function pickedDiag(){
+  var cm=S.useCancer?S.cancer:0, pm=S.usePseudo?S.pseudo/2:0, bm=S.useBrain?S.brain:0, hm=S.useHeart?S.heart:0;
+  function amt(n){ return n===10?'1억':n+'천만'; }
+  var L=[];
+  if(cm||pm) L.push({
+    label:(cm?'암 '+amt(cm):'')+(cm&&pm?' + ':'')+(pm?(cm?'유사암':'유사암 '+(pm===5?'1천만':pm*200+'만')):''),
+    price:function(r){ return Math.round(r.cancer*cm)+Math.round((r.pseudo||0)*pm); }});
+  if(bm) L.push({label:'뇌혈관 '+amt(bm), price:function(r){ return Math.round(r.brain*bm); }});
+  if(hm) L.push({label:'허혈성 '+amt(hm), price:function(r){ return Math.round(r.heart*hm); }});
+  return L;
+}
+/* 고른 수술 · 간병마다 가장 낮은 회사 */
+function pickedAddon(){
+  return [
+    {on:S.useSurg,  key:'surg',  icon:'✂️', name:'5종수술비',   unit:'만',    color:'var(--c-brain)'},
+    {on:S.useNsurg, key:'nsurg', icon:'🔧', name:'N대수술비',   unit:'만',    color:'var(--c-heart)'},
+    {on:S.useCare,  key:'care',  icon:'🏥', name:'간병인 일당', unit:'만원',  color:'#e0500e'}
+  ].filter(function(x){ return x.on; }).map(function(x){
+    var b=(DCOMP[S.gender]||DCOMP.M).filter(function(r){ return r[x.key]; })
+          .reduce(function(a,r){ return r[x.key]<a[x.key]?r:a; });
+    var lim=b.lim[x.key];
+    return {co:b.co, icon:x.icon, name:x.name, color:x.color, price:b[x.key],
+            label:x.icon+' '+x.name+' '+(x.key==='care'?lim+'만원':'최대 '+lim.toLocaleString()+'만')};
+  });
+}
+/* 복합설계 = 진단비는 담보별 최저가 회사 (3개사 이내) + 수술 · 간병은 담보별 최저가 회사 */
 function bestCombo(rows){
-  var byField={cancer:null,brain:null,heart:null};
-  rows.forEach(function(r){
-    if(r.total!==undefined)return; /* total형은 복합불가 */
-    if(!byField.cancer||r.cancer<byField.cancer.cancer) byField.cancer=r;
-    if(!byField.brain ||r.brain <byField.brain.brain)   byField.brain=r;
-    if(!byField.heart ||r.heart <byField.heart.heart)   byField.heart=r;
+  var src=diagRows(rows), by={}, cos=[], add=pickedAddon(), total=0;
+  pickedDiag().forEach(function(it){
+    var b=src.reduce(function(a,r){ return it.price(r)<it.price(a)?r:a; });
+    if(!by[b.co]){ by[b.co]={co:b.co,items:[]}; cos.push(by[b.co]); }
+    by[b.co].items.push({label:it.label,price:it.price(b)});
   });
-  if(!byField.cancer) return null;
-  var coSet={};
-  coSet[byField.cancer.co]={co:byField.cancer.co,items:[]};
-  if(!coSet[byField.brain.co])  coSet[byField.brain.co] ={co:byField.brain.co, items:[]};
-  if(!coSet[byField.heart.co])  coSet[byField.heart.co] ={co:byField.heart.co, items:[]};
-  var cm=S.cancer,pm=S.pseudo/2,bm=S.brain,hm=S.heart;
-  var cancerP=Math.round(byField.cancer.cancer*cm);
-  var brainP =Math.round(byField.brain.brain*bm);
-  var heartP =Math.round(byField.heart.heart*hm);
-  var pseudoP=Math.round((byField.cancer.pseudo||0)*pm);
-  coSet[byField.cancer.co].items.push({label:'암 '+S.cancer+'천만 + 유사암',price:cancerP+pseudoP});
-  coSet[byField.brain.co].items.push( {label:'뇌혈관 '+S.brain+'천만',price:brainP});
-  coSet[byField.heart.co].items.push( {label:'허혈성 '+S.heart+'천만',price:heartP});
-  var cos=Object.keys(coSet).map(function(k){return coSet[k];});
-  var total=cancerP+pseudoP+brainP+heartP;
-  /* 3사 초과시 상위 3사만 */
-  cos.sort(function(a,b){
-    var pa=a.items.reduce(function(s,x){return s+x.price;},0);
-    var pb=b.items.reduce(function(s,x){return s+x.price;},0);
-    return pb-pa;
-  });
-  if(cos.length>3) cos=cos.slice(0,3);
-  return {total:total, cos:cos};
+  cos.forEach(function(c){ c.sum=c.items.reduce(function(s,x){return s+x.price;},0); total+=c.sum; });
+  cos.sort(function(a,b){ return b.sum-a.sum; });
+  add.forEach(function(x){ total+=x.price; });
+  var names=[];
+  cos.concat(add).forEach(function(c){ if(names.indexOf(c.co)<0) names.push(c.co); });
+  return {total:total, cos:cos, add:add, names:names};
 }
 
 /* ── 담보별 최저가 바 ── */
 function renderCheapBar(rows){
   var bar=$('cheapBar'); if(!bar) return;
 
-  /* ── 수술/간병 ON 시: surg/nsurg/care 최저가 표시 ── */
-  if(S.useSurg||S.useNsurg||S.useCare){
-    bar.classList.remove('hidden');
-    /* 수술/간병은 항상 DCOMP에서 최저가 직접 참조 */
-    var dcompB=DCOMP[S.gender]||DCOMP.M;
-    var surgItems=[];
-    if(S.useSurg){
-      var bySurgB=dcompB.reduce(function(a,r){return (r.surg||0)<(a.surg||Infinity)?r:a;},dcompB[0]);
-      surgItems.push({icon:'✂️',type:'5종수술비',co:bySurgB.co,price:bySurgB.surg||0,color:'var(--c-brain)',glow:'rgba(58,141,222,.75)'});
-    }
-    if(S.useNsurg){
-      var byNsurgB=dcompB.reduce(function(a,r){return (r.nsurg||0)<(a.nsurg||Infinity)?r:a;},dcompB[0]);
-      surgItems.push({icon:'🔧',type:'N대수술비',co:byNsurgB.co,price:byNsurgB.nsurg||0,color:'var(--c-heart)',glow:'rgba(155,93,229,.75)'});
-    }
-    if(S.useCare){
-      var byCareB=dcompB.reduce(function(a,r){return (r.care||0)<(a.care||Infinity)?r:a;},dcompB[0]);
-      surgItems.push({icon:'🏥',type:'간병인 일당',co:byCareB.co,price:byCareB.care||0,color:'var(--c-cancer)',glow:'rgba(232,82,63,.75)'});
-    }
-    /* 3대질병 선택 시 함께 표시 */
-    var hasDiag=S.useCancer||S.useBrain||S.useHeart;
-    if(hasDiag){
-      if(S.useCancer){
-        var byCancer=rows.reduce(function(a,r){return r.cancer<a.cancer?r:a;},rows[0]);
-        surgItems.unshift({icon:'🎯',type:'암 진단비',co:byCancer.co,price:Math.round(byCancer.cancer*S.cancer),color:'var(--c-cancer)',glow:'rgba(232,82,63,.75)'});
-      }
-      if(S.useBrain){
-        var byBrain=rows.reduce(function(a,r){return r.brain<a.brain?r:a;},rows[0]);
-        surgItems.push({icon:'🧠',type:'뇌혈관 진단비',co:byBrain.co,price:Math.round(byBrain.brain*S.brain),color:'var(--c-brain)',glow:'rgba(58,141,222,.75)'});
-      }
-      if(S.useHeart){
-        var byHeart=rows.reduce(function(a,r){return r.heart<a.heart?r:a;},rows[0]);
-        surgItems.push({icon:'❤️',type:'허혈성 진단비',co:byHeart.co,price:Math.round(byHeart.heart*S.heart),color:'var(--c-heart)',glow:'rgba(155,93,229,.75)'});
-      }
-    }
-    bar.innerHTML='<div class="cheap-section-label">🏅 담보별 최저가</div><div class="cheap-grid"></div>';
-    var grid=bar.querySelector('.cheap-grid');
-    surgItems.forEach(function(it){
-      var pnm=PNAMES[it.co]||'';
-      var card=document.createElement('div');
-      card.className='cheap-card';
-      card.style.borderLeftColor=it.color;
-      card.innerHTML=
-        '<div class="cheap-card-head">'+
-          '<div class="cheap-card-head-left">'+
-            '<span class="cheap-card-icon">'+it.icon+'</span>'+
-            '<span class="cheap-card-type" style="color:'+it.color+'">'+it.type+'</span>'+
-          '</div>'+
-          '<div class="cheap-card-price" style="color:'+it.color+';'+it.glow+',0 0 40px '+it.glow.replace('.75','.35')+'">'+it.price.toLocaleString()+'원</div>'+
-        '</div>'+
-        '<div class="cheap-card-co" style="color:'+it.color+'">'+it.co+'</div>'+
-        (pnm?'<div class="cheap-card-prod">'+pnm+'</div>':'');
-      grid.appendChild(card);
-    });
-    return;
-  }
-
-  /* ── 기존: 3대질병 최저가 ── */
-  var hasPrices=rows.length>0 && rows[0].cancer!==undefined;
-  if(!hasPrices){bar.classList.add('hidden');return;}
-  var byCancer=rows[0],byPseudo=rows[0],byBrain=rows[0],byHeart=rows[0];
-  rows.forEach(function(r){
-    if(r.cancer<byCancer.cancer) byCancer=r;
-    if((r.pseudo||0)<(byPseudo.pseudo||0)) byPseudo=r;
-    if(r.brain<byBrain.brain) byBrain=r;
-    if(r.heart<byHeart.heart) byHeart=r;
+  /* 고른 담보만 표시 */
+  var src=diagRows(rows), items=[];
+  [
+    {on:S.useCancer, icon:'🎯', type:'암 진단비',     n:S.cancer,   k:'cancer', color:'var(--c-cancer)', glow:'rgba(232,82,63,.75)'},
+    {on:S.usePseudo, icon:'🌱', type:'유사암 진단비', n:S.pseudo/2, k:'pseudo', color:'var(--c-pseudo)', glow:'rgba(26,156,91,.75)'},
+    {on:S.useBrain,  icon:'🧠', type:'뇌혈관 진단비', n:S.brain,    k:'brain',  color:'var(--c-brain)',  glow:'rgba(58,141,222,.75)'},
+    {on:S.useHeart,  icon:'❤️', type:'허혈성 진단비', n:S.heart,    k:'heart',  color:'var(--c-heart)',  glow:'rgba(155,93,229,.75)'}
+  ].forEach(function(x){
+    if(!x.on||!x.n) return;
+    var b=src.reduce(function(a,r){ return r[x.k]<a[x.k]?r:a; });
+    items.push({icon:x.icon,type:x.type,co:b.co,price:Math.round(b[x.k]*x.n),color:x.color,glow:x.glow});
   });
-  var items=[
-    {icon:'🎯',type:'암 진단비',     co:byCancer.co, price:Math.round(byCancer.cancer*S.cancer),         color:'var(--c-cancer)', glow:'rgba(232,82,63,.75)'},
-    {icon:'🌱',type:'유사암 진단비', co:byPseudo.co, price:Math.round((byPseudo.pseudo||0)*(S.pseudo/2)),color:'var(--c-pseudo)', glow:'rgba(26,156,91,.75)'},
-    {icon:'🧠',type:'뇌혈관 진단비', co:byBrain.co,  price:Math.round(byBrain.brain*S.brain),             color:'var(--c-brain)',  glow:'rgba(58,141,222,.75)'},
-    {icon:'❤️',type:'허혈성 진단비', co:byHeart.co,  price:Math.round(byHeart.heart*S.heart),             color:'var(--c-heart)',  glow:'rgba(155,93,229,.75)'}
-  ];
+  pickedAddon().forEach(function(x){
+    items.push({icon:x.icon,type:x.name,co:x.co,price:x.price,color:x.color,glow:'rgba(232,82,63,.75)'});
+  });
+  if(!items.length){bar.classList.add('hidden');return;}
   bar.classList.remove('hidden');
   bar.innerHTML='<div class="cheap-section-label">🏅 담보별 최저가</div><div class="cheap-grid"></div>';
   var grid=bar.querySelector('.cheap-grid');
@@ -3318,44 +3245,6 @@ function toggleLeftPanel(){
     btn.textContent='⚙️';
   }
 }
-function ugobiCheckPw(){
-  var v=document.getElementById('ugobiPwInput').value;
-  var err=document.getElementById('ugobiPwErr');
-  var expiry=new Date('2026-12-31T23:59:59');
-  if(new Date()>expiry){
-    err.textContent='사용 기간이 만료되었습니다. 관리자에게 문의해 주세요.';
-    err.style.display='block';
-    return;
-  }
-  if(v==='ugobi2026'){
-    try{sessionStorage.setItem('ugobi_auth','ok');}catch(e){}
-    document.getElementById('ugobi-gate').style.display='none';
-  } else {
-    err.textContent='비밀번호가 올바르지 않습니다.';
-    err.style.display='block';
-    document.getElementById('ugobiPwInput').value='';
-    document.getElementById('ugobiPwInput').focus();
-  }
-}
-(function(){
-  try{
-    // UNISPACE / 케어핏2.0에서 넘어오면 비번 게이트 자동 통과
-    var qp = new URLSearchParams(location.search);
-    var fromApp = qp.get('from');
-    if(qp.get('fp') || fromApp==='carefit2' || fromApp==='unispace'){
-      try{sessionStorage.setItem('ugobi_auth','ok');}catch(e){}
-      var gf=document.getElementById('ugobi-gate');
-      if(gf) gf.style.display='none';
-      return;
-    }
-  }catch(e){}
-  try{
-    if(sessionStorage.getItem('ugobi_auth')==='ok'){
-      var g=document.getElementById('ugobi-gate');
-      if(g) g.style.display='none';
-    }
-  }catch(e){}
-})();
 function render(){
   /* 수술/간병 모드 배너 */
   var banner=document.getElementById('surgModeBanner');
@@ -3435,7 +3324,7 @@ function renderCoverage(){
 
   /* ── 복합설계가 더 쌀 때: 기존 복합설계 표시 ── */
   } else {
-    var comboCos=combo?combo.cos.map(function(c){return c.co;}).join(' + '):mn.co;
+    var comboCos=combo.names.join(' + ');
     var saving=mn.total-comboTotal;
     var savingVsWorst=mx.total-comboTotal;
 
@@ -3452,8 +3341,7 @@ function renderCoverage(){
       /* ── 수술/간병 ON: 섹션 분리형 ── */
       if(useComp){
         /* 섹션1: 3대질병 복합설계 */
-        var hasDiag=S.useCancer||S.useBrain||S.useHeart;
-        if(hasDiag && combo.cos.length>0){
+        if(combo.cos.length>0){
           var sec1=document.createElement('div');
           sec1.style.cssText='font-size:11px;font-weight:800;color:rgba(31,31,31,.4);letter-spacing:1.5px;margin:6px 0 6px 4px;';
           sec1.textContent='3대질병 복합설계';
@@ -3487,21 +3375,7 @@ function renderCoverage(){
         }
 
         /* 섹션2: 수술·간병 최저가 */
-        /* 수술/간병은 항상 DCOMP에서 최저가 회사 직접 참조 */
-        var dcomp2=DCOMP[S.gender]||DCOMP.M;
-        var surgRows=[];
-        if(S.useSurg){
-          var bySurg=dcomp2.reduce(function(a,r){return (r.surg||0)<(a.surg||Infinity)?r:a;},dcomp2[0]);
-          surgRows.push({co:bySurg.co,label:'✂️ 5종수술비',price:bySurg.surg||0,color:'var(--c-brain)'});
-        }
-        if(S.useNsurg){
-          var byNsurg=dcomp2.reduce(function(a,r){return (r.nsurg||0)<(a.nsurg||Infinity)?r:a;},dcomp2[0]);
-          surgRows.push({co:byNsurg.co,label:'🔧 N대수술비',price:byNsurg.nsurg||0,color:'var(--c-heart)'});
-        }
-        if(S.useCare){
-          var byCare2=dcomp2.reduce(function(a,r){return (r.care||0)<(a.care||Infinity)?r:a;},dcomp2[0]);
-          surgRows.push({co:byCare2.co,label:'🏥 간병인 일당',price:byCare2.care||0,color:'#e0500e'});
-        }
+        var surgRows=combo.add;
         if(surgRows.length>0){
           /* 구분선 */
           var divLine=document.createElement('div');
@@ -3528,9 +3402,7 @@ function renderCoverage(){
           });
 
           /* 합산 총액 */
-          var surgTotal=surgRows.reduce(function(s,r){return s+r.price;},0);
-          var diagTotal=combo?combo.total:0;
-          var grandTotal=diagTotal+surgTotal;
+          var grandTotal=combo.total;
           var sumDiv=document.createElement('div');
           sumDiv.style.cssText='margin-top:10px;padding:10px 14px;background:rgba(250,82,15,.08);border:1px solid rgba(250,82,15,.2);border-radius:10px;display:flex;justify-content:space-between;align-items:center;';
           sumDiv.innerHTML=
@@ -3605,7 +3477,7 @@ function renderCoverage(){
   var tbody=$('rankBody'); tbody.innerHTML='';
   all.forEach(function(item,idx){
     var pct=maxV>minV?Math.round((item.total-minV)/(maxV-minV)*100):50;
-    var isCombo=combo&&combo.cos.some(function(c){return c.co===item.co;});
+    var isCombo=combo.names.indexOf(item.co)>=0;
     var isBest=idx===0, isWorst=idx===all.length-1;
     var barC=isBest?'var(--green)':isWorst?'var(--red)':isCombo?'var(--gold)':'var(--blue)';
     var rankCls=idx===0?'rank-no r1':idx===1?'rank-no r2':idx===2?'rank-no r3':'rank-no';
@@ -3939,7 +3811,9 @@ function applyRestrictions(){
     note.classList.toggle('hidden', !useComp);
     if(useComp){
       if(forceAge40){
-        note.innerHTML='<span style="color:rgba(250,82,15,.9);">⚠️</span> 수술/간병 선택 시 손보10사 · <strong>40세</strong> 기준으로 비교됩니다';
+        note.innerHTML='<span style="color:rgba(250,82,15,.9);">⚠️</span> 수술/간병 선택 시 손보10사 · <strong>40세</strong> 기준으로 비교됩니다'+
+          (S.useCare?'<br>간병인: 질병 + 상해, 일당 15만원 (KB · 흥국 20만원, 삼성화재는 최대 10만원으로 제외)':'')+
+          (S.useNsurg&&!DCOMP[S.gender].some(function(r){return r.co==='롯데손보'&&r.nsurg;})?'<br>N대수술: 롯데손보 여성 요율 없음으로 제외':'');
       } else {
         note.innerHTML='<span style="color:rgba(58,141,222,.9);">ℹ️</span> 수술/간병은 <strong>손보10사 최저가</strong>로 자동 추가됩니다 (40세 기준)';
       }
@@ -4621,101 +4495,20 @@ function toggleCheap(){
   }
 }
 
-/* ── FP 로그인 ── */
-function openChangeFp(){
-  fpState.fpCode=''; fpState.fpInfo=null;
-  document.getElementById('fpName').textContent='-';
-  var inp=document.getElementById('fpInput');
-  if(inp) inp.value='';
-  var err=document.getElementById('fpErr');
-  if(err) err.style.display='none';
-  var modal=document.getElementById('fpModal');
-  if(modal) modal.classList.remove('hidden');
-}
-
-// auto-enter when fp code passed from UNISPACE (validates ugobi access via UNISPACE GAS)
-async function ugobiAutoEnter(code){
-  var v = String(code).trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
-  var modal = document.getElementById('fpModal');
-  if(!v){ if(modal) modal.classList.remove('hidden'); return; }
-  try {
-    var res = await fetch(UNISPACE_GAS_URL + '?action=getFpInfo&fp=' + encodeURIComponent(v));
-    var data = await res.json();
-    if(!data.ok){
-      if(modal){ modal.classList.remove('hidden'); }
-      var err = document.getElementById('fpErr');
-      if(err){ err.textContent = data.msg || '등록되지 않은 코드입니다.'; err.style.display='block'; }
-      return;
-    }
-    if(data.ugobi === false){
-      if(modal) modal.classList.remove('hidden');
-      var err2 = document.getElementById('fpErr');
-      if(err2){ err2.textContent = 'U고비 사용 권한이 없습니다. 관리자에게 문의해 주세요.'; err2.style.display='block'; }
-      var inp = document.getElementById('fpInput'); if(inp) inp.style.display='none';
-      var cbtn = document.getElementById('fpConfirmBtn'); if(cbtn) cbtn.style.display='none';
-      return;
-    }
-    var fp = data.fp || { name:data.name, title:data.title, phone:data.phone, email:data.email, branch:data.branch };
-    fpState.fpCode = v;
-    fpState.fpInfo = fp;
-    localStorage.setItem('ugobi_fp', v);
-    var nameEl = document.getElementById('fpName');
-    if(nameEl) nameEl.textContent = (fp.name || v) + ' ' + (fp.title || '');
-    if(modal) modal.classList.add('hidden');
-  } catch(e){
-    if(modal) modal.classList.remove('hidden');
-  }
-}
-
-async function saveFp(){
-  var v=document.getElementById('fpInput').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
-  var err=document.getElementById('fpErr');
-  if(!v){ err.textContent='FP 사번을 입력해 주세요'; err.style.display='block'; return; }
-  var modal=document.getElementById('fpModal');
-  var btnText=document.getElementById('fpBtnText');
-  var btn=document.getElementById('fpConfirmBtn');
-  if(modal) modal.classList.add('loading');
-  if(btnText) btnText.textContent='확인 중...';
-  if(btn) btn.disabled=true;
-  try {
-    var res=await fetch(UGOBI_GAS_URL+'?action=getFpInfo&fp='+encodeURIComponent(v));
-    var data=await res.json();
-    if(!data.ok){
-      err.textContent=data.msg||'등록되지 않은 코드입니다.';
-      err.style.display='block';
-      if(modal) modal.classList.remove('loading');
-      if(btnText) btnText.textContent='확인';
-      if(btn) btn.disabled=false;
-      return;
-    }
-    var fp=data.fp||{name:data.name,title:data.title,phone:data.phone,email:data.email,branch:data.branch};
-    fpState.fpCode=v; fpState.fpInfo=fp;
-    localStorage.setItem('ugobi_fp',v);
-    document.getElementById('fpName').textContent=fp.name+' '+fp.title;
-    if(modal) modal.classList.add('hidden');
-  } catch(e){
-    // 네트워크 오류 — 코드만 저장하고 진입
-    fpState.fpCode=v;
-    localStorage.setItem('ugobi_fp',v);
-    document.getElementById('fpName').textContent=v;
-    if(modal) modal.classList.add('hidden');
-  }
-  if(modal) modal.classList.remove('loading');
-  if(btnText) btnText.textContent='확인';
-  if(btn) btn.disabled=false;
-}
-
+/* ── FP 확인: 유니스페이스 서버에서 사번과 U고비 사용 권한을 확인한다 ── */
 async function loadFpInfo(code){
-  if(!UGOBI_GAS_URL||UGOBI_GAS_URL==='UGOBI_GAS_URL_HERE') return;
   try {
-    var res=await fetch(UGOBI_GAS_URL+'?action=getFpInfo&fp='+encodeURIComponent(code));
-    var data=await res.json();
-    if(data.ok){
-      var fp=data.fp||{name:data.name,title:data.title,phone:data.phone,email:data.email,branch:data.branch};
-      fpState.fpInfo=fp;
-      document.getElementById('fpName').textContent=fp.name+' '+fp.title;
+    var res=await fetch(UNISPACE_GAS_URL+'?action=getFpInfo&fp='+encodeURIComponent(code)+'&_='+Date.now());
+    var d=await res.json();
+    var msg=String(d.msg||'');
+    if(d.ok && d.ugobi===false) ugobiLock('U고비 사용 권한이 없습니다','지사 관리자에게 문의해 주세요.');
+    else if(d.ok){
+      fpState.fpInfo={name:d.name,title:d.title||'',phone:d.phone||'',email:d.email||'',branch:d.branch||''};
+      document.getElementById('fpName').textContent=fpState.fpInfo.name+' '+fpState.fpInfo.title;
     }
-  } catch(e){}
+    else if(msg.indexOf('중지')>=0) ugobiLock('사용이 중지된 계정입니다','지사 관리자에게 문의해 주세요.');
+    else if(msg.indexOf('등록되지 않은')>=0) ugobiLock('등록되지 않은 사번입니다','유니스페이스에 다시 로그인한 뒤 접속해 주세요.');
+  } catch(e){}   // 인터넷이 잠시 끊겨도 상담은 이어지게 막지 않는다
   return fpState.fpInfo;
 }
 
@@ -4798,20 +4591,12 @@ $('btnReset').addEventListener('click',function(){
 });
 
 /* 초기 렌더 — 전체 해제 상태로 시작 */
-// FP 로그인 체크
+// 유니스페이스에서 넘어온 FP 확인
 (function(){
-  var modal=document.getElementById('fpModal');
-  var savedCode=localStorage.getItem('ugobi_fp')||'';
-  if(savedCode && UGOBI_GAS_URL!=='UGOBI_GAS_URL_HERE'){
-    fpState.fpCode=savedCode;
-    document.getElementById('fpName').textContent=savedCode;
-    if(modal) modal.classList.add('hidden');
-    loadFpInfo(savedCode);
-  } else if(UGOBI_GAS_URL==='UGOBI_GAS_URL_HERE'){
-    // GAS 미연결 시 모달 스킵
-    if(modal) modal.classList.add('hidden');
-  }
-  // 스플래시가 있으면 모달은 스플래시 뒤에 처리
+  var code=fpState.fpCode;
+  if(!code) return;
+  document.getElementById('fpName').textContent=code;
+  loadFpInfo(code).then(function(info){ if(!info) setTimeout(function(){ loadFpInfo(code); },4000); });
 })();
 S.useCancer=false; S.usePseudo=false; S.useBrain=false; S.useHeart=false;
 ['btnCancer','btnPseudo','btnBrain','btnHeart'].forEach(function(id){

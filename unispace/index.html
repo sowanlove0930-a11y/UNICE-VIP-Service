@@ -20017,16 +20017,39 @@ function _refreshToolPerm(keys, overlayId) {
     })['catch'](function () {});
 }
 // open ugobi with logged-in fp code so it skips its own login
+// -> 버전 선택 모달 (V1.0 / V2.0)
 function openUgobiConsult(e) {
   if (e && e.preventDefault) e.preventDefault();
   if (_isPhoneWidth()) return _pcOnlyToolBlocked();
-  var base = 'https://unice-vip.co.kr/ugobi/index.html';
+  showUgobiVersionPicker();
+  return false;
+}
+function _openUgobiUrl(base) {
   var url = base;
   if (currentUser && currentUser.id) {
     url = base + '?fp=' + encodeURIComponent(currentUser.id) + '&from=unispace';
   }
   window.open(url, '_blank');
-  return false;
+}
+function showUgobiVersionPicker() {
+  // both versions follow the one U고비 permission in 계정관리
+  var ok = !currentUser || currentUser.ugobi !== false;
+  renderVersionPicker({
+    id: 'ugobiVerOverlay',
+    emoji: '\uD83D\uDC8E',
+    title: 'U고비',
+    accent: 'var(--gold)',
+    tint: 'rgba(201,168,76,0.14)',
+    items: [
+      { emoji: '\uD83D\uDC8E', tint: 'rgba(201,168,76,0.14)', name: 'U고비 V1.0',
+        desc: '실시간 보험료 비교 · 기존 버전', ok: ok,
+        go: function () { _openUgobiUrl('https://unice-vip.co.kr/ugobi/index.html'); } },
+      { emoji: '\uD83D\uDCCA', tint: 'rgba(201,168,76,0.14)', name: 'U고비 V2.0',
+        desc: '담보 21개 · 보험사별 최고 · 최저 보험료', ok: ok,
+        go: function () { _openUgobiUrl('https://unice-vip.co.kr/ugobi2/index.html'); } }
+    ]
+  });
+  _refreshToolPerm(['ugobi', 'ugobi'], 'ugobiVerOverlay');
 }
 // open homefit with logged-in fp code (pc / tablet only, same as other consult tools)
 function openHomefitConsult(e) {
@@ -30457,7 +30480,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 377;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 378;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
