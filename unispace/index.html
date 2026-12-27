@@ -1233,6 +1233,12 @@ body.theme-light .toast { background: rgba(40,33,18,.96); border: 1px solid rgba
 body.ubi-inv .sa-row.sa-ubi { display: flex; }
 body.ubi-inv .sag .ubi-on { display: inline; }
 .sa-ubi .sa-ic img { width: 100%; height: 100%; border-radius: 10px; display: block; }
+@keyframes ubiSp { to { transform: rotate(1turn); } }
+.ubi-btn.wait .ubi-ic { display: none; }
+.ubi-btn.wait::before, .sa-ubi .wait::before { content: ''; display: inline-block; box-sizing: border-box; width: 1.3em; height: 1.3em; margin-right: 4px; vertical-align: -0.28em; border: 2.5px solid rgba(37,99,235,0.25); border-top-color: #1D4ED8; border-radius: 50%; animation: ubiSp .75s linear infinite; }
+.sa-ubi .wait { position: relative; color: transparent !important; }
+.sa-ubi .wait::before { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.sa-ubi .sa-sbtn.wait::before { border-color: rgba(255,255,255,0.35); border-top-color: #fff; }
 .ubi-ic { width: 1.3em; height: 1.3em; vertical-align: -0.28em; margin-right: 1px; border-radius: 23%; }
 .wksp-btn {
   display: flex; align-items: center; gap: 6px;
@@ -20086,7 +20092,12 @@ function _lsBlocked(ev){
 // momdeun lock (blocked in the fp admin list): this fp gets no momdeun row in the link-send window and no ➤ on the consult card
 // 379: the U-biseo inbox (ubox.html). only an FP the server opened (ubi) sees the button; the badge = requests not opened yet
 var _ubiAt = 0, _ubiWho = '', _ubiKs = {};   // 381: _ubiKs = this FP's link key for everyone, asked once
-function openUbiseo(q) { window.location.href = 'ubox.html' + (q || ''); }
+function openUbiseo(q) {   // 382: the icon spins until the next screen comes up
+  var b = document.getElementById('ubiBtn');
+  if (b) { b.classList.add('wait'); setTimeout(function () { b.classList.remove('wait'); }, 8000); }
+  window.location.href = 'ubox.html' + (q || '');
+}
+window.addEventListener('pageshow', function () { var b = document.getElementById('ubiBtn'); if (b) b.classList.remove('wait'); });
 function _ubiQuery() {   // r = request, m = member, from the push link. taken before the address is cleaned
   var q = new URLSearchParams(location.search), r = q.get('r') || '', m = q.get('m') || '';
   return /^uq[a-z0-9]{8,30}$/.test(r) ? '?r=' + r : /^um[a-z0-9]{8,30}$/.test(m) ? '?m=' + m : '';
@@ -20122,8 +20133,8 @@ function _ubiText(u) {
 }
 function _ubiGo(ev, f) {
   if (ev) { ev.stopPropagation(); ev.preventDefault(); } if (_lsBlocked(ev)) return false;
-  var late = setTimeout(function () { showToast('링크를 만들고 있습니다'); }, 400);
-  _ubiLink(function (u, no) { clearTimeout(late); if (u) f(u); else showToast(no); }); return false;
+  var b = ev && ev.currentTarget; if (b && b.classList) { if (b.classList.contains('wait')) return false; b.classList.add('wait'); }
+  _ubiLink(function (u, no) { if (b && b.classList) b.classList.remove('wait'); if (u) f(u); else showToast(no); }); return false;
 }
 function copyUbiseo(ev) { return _ubiGo(ev, function (u) { _uniceCopy(_ubiText(u)); }); }
 function shareUbiseo(ev) {
@@ -30556,7 +30567,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 381;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 382;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
