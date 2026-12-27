@@ -1228,6 +1228,7 @@ body.theme-light .toast { background: rgba(40,33,18,.96); border: 1px solid rgba
   cursor: pointer; transition: all 0.2s; white-space: nowrap;
 }
 .direct-btn:hover { background: rgba(37,99,235,0.2); }
+.ubi-btn { position: relative; }
 .wksp-btn {
   display: flex; align-items: center; gap: 6px;
   background: rgba(31,140,140,0.12); border: 1px solid rgba(31,140,140,0.5);
@@ -5248,6 +5249,7 @@ window.UNISPACE_FCM = {
       <button type="button" class="linksend-btn" id="linkSendBtn" onclick="openLinkSend()">📤 영상 및 링크전송</button>
       <button type="button" class="event-btn" id="eventBtn" style="display:none" onclick="goWorkPlay()">🎪 워크플레이<span class="evdot" id="evDot"></span></button>
       <button type="button" class="direct-btn" id="directBtn" onclick="openDirectQuote()">🚗 다이렉트견적</button>
+      <button type="button" class="direct-btn ubi-btn" id="ubiBtn" style="display:none" onclick="openUbiseo()">🐧 U비서 접수함<span class="tt-cnt" id="ubiCnt"></span></button>
       <!-- 290: 스텝워크샵 버튼 내림 (대표 2026-11-14). 다시 보이려면 이 주석만 풀면 됩니다
       <button type="button" class="wksp-btn" id="wkspBtn" style="display:none" onclick="window.location.href='workshop.html'">🌊 스텝워크샵</button>
       -->
@@ -6331,6 +6333,7 @@ function _adaptGasUser(g) {
     carefit2: (g.carefit2 !== undefined) ? (g.carefit2 !== false) : undefined,
     homefit: (g.homefit !== undefined) ? (g.homefit !== false) : undefined,
     momdeun: (g.momdeun !== undefined) ? (g.momdeun !== false) : undefined,
+    ubi: g.ubi === true,
     first: (g.first !== undefined) ? (g.first !== false) : undefined,
     linksend: (g.linksend !== undefined) ? (g.linksend !== false) : undefined,
     jenius: (g.jenius !== undefined) ? (g.jenius !== false) : undefined,
@@ -7622,6 +7625,7 @@ function _openFromPush(op){
     if(op === 'jobdesk'){ setTimeout(function(){ if(typeof openJobdesk==='function') openJobdesk(typeof _JD_DEEP_LEAD !== 'undefined' ? _JD_DEEP_LEAD : ''); }, 500); return; }
     if(op === 'today'){ window.location.href = 'today_alarm.html'; return; }
     if(op === 'cust'){ window.location.href = 'customer.html'; return; }
+    if(op === 'ubiseo'){ openUbiseo(''); return; }
     // 260: 09:00 schedule pushes (GAS 25t) land on today's list
     if(op === 'sched' || op === 'mysched'){ setTimeout(function(){ if(typeof _schedOpenToday==='function') _schedOpenToday(op==='mysched'?'my':'org'); }, 400); return; }
     if(op === 'perf'){ setTimeout(function(){ if(typeof openPerfView==='function') openPerfView(); }, 400); return; }
@@ -7659,6 +7663,7 @@ function showDashboard() {
   try {
     var _op = new URLSearchParams(location.search).get('open');
     // ?open=cust (momdeun quote request push): the customer list, where today's new customer is listed first
+    if (_op === 'ubiseo') { var _uq = _ubiQuery(); history.replaceState(null, '', location.pathname); openUbiseo(_uq); return; }
     if (_op === 'today' || _op === 'cust') {
       // 파라미터 제거 후 이동(뒤로가기 시 무한루프 방지)
       history.replaceState(null, '', location.pathname);
@@ -20073,7 +20078,26 @@ function _lsBlocked(ev){
   return true;
 }
 // momdeun lock (blocked in the fp admin list): this fp gets no momdeun row in the link-send window and no ➤ on the consult card
+// 379: the U-biseo inbox (ubox.html). only an FP the server opened (ubi) sees the button; the badge = requests not opened yet
+var _ubiAt = 0;
+function openUbiseo(q) { window.location.href = 'ubox.html' + (q || ''); }
+function _ubiQuery() {   // r = request, m = member, from the push link. taken before the address is cleaned
+  var q = new URLSearchParams(location.search), r = q.get('r') || '', m = q.get('m') || '';
+  return /^uq[a-z0-9]{8,30}$/.test(r) ? '?r=' + r : /^um[a-z0-9]{8,30}$/.test(m) ? '?m=' + m : '';
+}
+function _ubiShow() {
+  var b = document.getElementById('ubiBtn'), on = !!(currentUser && currentUser.ubi === true); if (!b) return;
+  b.style.display = on ? '' : 'none'; if (!on || Date.now() - _ubiAt < 60000) return;
+  var id = String(currentUser.id || '').trim(), tok = ''; try { tok = localStorage.getItem('unispace_gojitok_' + id.toLowerCase()) || ''; } catch (e) {}
+  if (!tok) return; _ubiAt = Date.now();
+  _gjPost({ action:'ubCount', fp:id, tok:tok }).then(function (r) {
+    var c = document.getElementById('ubiCnt'), n = r && r.ok ? r.n : 0; if (!c) return;
+    c.textContent = n > 99 ? '99+' : String(n); c.classList.toggle('on', n > 0);
+  }, function () {});
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && currentUser) _ubiShow(); });
 function _applyMomdeunLock() {
+  _ubiShow();
   var off = !!(currentUser && currentUser.momdeun === false);
   if (document.body) document.body.classList.toggle('momdeun-off', off);
   if (document.body) document.body.classList.toggle('first-off', !!(currentUser && currentUser.first === false));
@@ -20106,6 +20130,7 @@ function _refreshMomdeunLock() {
       if (typeof res.first === 'boolean' && currentUser.first !== res.first) { currentUser.first = res.first; changed = true; }
       if (typeof res.linksend === 'boolean' && currentUser.linksend !== res.linksend) { currentUser.linksend = res.linksend; changed = true; }
       if (typeof res.ugobi === 'boolean' && currentUser.ugobi !== res.ugobi) { currentUser.ugobi = res.ugobi; changed = true; }
+      if (typeof res.ubi === 'boolean' && currentUser.ubi !== res.ubi) { currentUser.ubi = res.ubi; changed = true; }
       if (typeof res.nohupai2 === 'boolean' && currentUser.nohupai2 !== res.nohupai2) { currentUser.nohupai2 = res.nohupai2; changed = true; }
       if (changed) {
         try { localStorage.setItem('unispace_user', JSON.stringify(currentUser)); } catch (e) {}
@@ -30480,7 +30505,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 378;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 379;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
