@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<script src="gasauth.js?v=400"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GA STANDARD UNICE</title>
 <link rel="manifest" href="manifest.json">
@@ -1280,7 +1281,7 @@ function _ciSyncRegister(pend){
     req.onupgradeneeded = function(){ try { req.result.createObjectStore('kv'); } catch(e){} };
     req.onsuccess = function(){
       var db = req.result;
-      try { db.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify({ url:url, date:pend.date, fp:pend.fp }), 'unispace_checkin_sync'); } catch(e){}
+      try { db.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify({ url:window.__gasSign ? window.__gasSign(url) : url, date:pend.date, fp:pend.fp }), 'unispace_checkin_sync'); } catch(e){}
       setTimeout(function(){ try { db.close(); } catch(e){} navigator.serviceWorker.ready.then(function(reg){ if(reg && reg.sync) return reg.sync.register('unispace-checkin'); }).catch(function(){}); }, 600);
     };
   } catch(e){}
@@ -1383,7 +1384,7 @@ function _ciResumePending(){
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') _ciResumePending(); });
 
 // ===== version check: version.json 'att' key (same scheme as activity-plan 'plan') =====
-var ATT_BUILD = 20; // deploy: set version.json { "att": N } to the same number
+var ATT_BUILD = 21; // deploy: set version.json { "att": N } to the same number
 function _attHardUpdate(){
   var p = (window.caches && caches.keys)
     ? caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); })
