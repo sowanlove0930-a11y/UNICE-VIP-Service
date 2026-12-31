@@ -4700,6 +4700,7 @@ body:not(.theme-light) .checkin-smart-btn.state-normal { --qc: #4AD6A0; } body:n
 body.theme-light .header .header-right > button.checkin-smart-btn.state-late { color: #B4282D !important; }
 body:not(.theme-light) .header .header-right > button.checkin-smart-btn.state-late { color: #FFB4B6 !important; }
 .header-right .ubi-ic { margin-right: 0; }
+.header.cm-on .brand-mark { flex-shrink: 0; }   /* 407: 단추가 하나 더 있는 대표 화면에서 왼쪽 표시가 눌리지 않게 */
 /* 컴퓨터: 버튼이 많은 계정도 옆으로 밀리지 않게 (좁으면 두 줄로 내려감) */
 @media (min-width: 769px) {
   .header .brand { flex-shrink: 1000; }
@@ -5451,6 +5452,7 @@ body:not(.theme-light) .header .header-right > button.checkin-smart-btn.state-la
       <button type="button" class="event-btn" id="eventBtn" style="display:none" onclick="goWorkPlay()"><svg class="qi" aria-hidden="true"><use href="#qi-confetti"/></svg>워크플레이<span class="evdot" id="evDot"></span></button>
       <button type="button" class="direct-btn" id="directBtn" onclick="openDirectQuote()"><svg class="qi" aria-hidden="true"><use href="#qi-car-profile"/></svg>다이렉트견적</button>
       <button type="button" class="direct-btn ubi-btn" id="ubiBtn" style="display:none" onclick="openUbiseo()"><img class="ubi-ic" src="../ubiseo/icon-192.png?v=bb8928ff0d7f" alt="" width="18" height="18">U비서 접수함<span class="tt-cnt" id="ubiCnt"></span></button>
+      <button type="button" class="direct-btn ubi-btn" id="cmBtn" style="display:none" onclick="openCmInbox()"><svg class="ubi-ic" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#FFC9A6"/><path d="M9 3.6a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM6.4 14.6V9.9c0-1.5 1.1-2.3 2.6-2.3s2.6.8 2.6 2.3v4.7z" fill="#1F181A"/></svg>케어맵 접수함<span class="tt-cnt" id="cmCnt"></span></button>
       <!-- 290: 스텝워크샵 버튼 내림 (대표 2026-11-14). 다시 보이려면 이 주석만 풀면 됩니다
       <button type="button" class="wksp-btn" id="wkspBtn" style="display:none" onclick="window.location.href='workshop.html'">🌊 스텝워크샵</button>
       -->
@@ -20327,6 +20329,30 @@ function openUbiseo(q) {   // 382: the icon spins until the next screen comes up
   window.location.href = 'ubox.html' + (q || '');
 }
 window.addEventListener('pageshow', function () { var b = document.getElementById('ubiBtn'); if (b) b.classList.remove('wait'); });
+// 407: the caremap rider inbox (caremap/inbox.html). 대표 only; the badge = riders waiting for a 확인
+// 407: _CM2_OPEN = who gets the V1.0 / V2.0 window on the 제니스 케어맵 card. 'boss' 대표 · 'mgr' + 지점장 · 'all' every FP with the 제니스 permission.
+//      keep it the same as OPEN in caremap/uni.js
+var _CM2_OPEN = 'boss', _cmAt = 0, _cmWho = '';
+function _cmBoss() { return !!(currentUser && currentUser.id && (currentUser.role === '대표' || String(currentUser.id).trim().toLowerCase() === 'ktk01')); }
+function _cm2Ok() { return _cmBoss() || !!(currentUser && currentUser.id && currentUser.jenius !== false && (_CM2_OPEN === 'all' || (_CM2_OPEN === 'mgr' && currentUser.role === '지점장'))); }
+function openCmInbox() {
+  var b = document.getElementById('cmBtn');
+  if (b) { b.classList.add('wait'); setTimeout(function () { b.classList.remove('wait'); }, 8000); }
+  _cmAt = 0; window.location.href = 'caremap/inbox.html';
+}
+window.addEventListener('pageshow', function (e) { var b = document.getElementById('cmBtn'); if (b) b.classList.remove('wait'); if (e.persisted) { _cmAt = 0; _cmShow(); } });
+function _cmShow() {
+  var b = document.getElementById('cmBtn'), on = _cmBoss(); if (!b) return;
+  var id = on ? String(currentUser.id).trim() : '', c = document.getElementById('cmCnt'), tok = '';
+  if (id !== _cmWho) { _cmAt = 0; if (c) { c.textContent = ''; c.classList.remove('on'); } } _cmWho = id;
+  b.style.display = on ? '' : 'none'; var h = b.closest('.header'); if (h) h.classList.toggle('cm-on', on); if (!on || Date.now() - _cmAt < 60000) return;
+  try { tok = localStorage.getItem('unispace_gojitok_' + id.toLowerCase()) || ''; } catch (e) {}
+  if (!tok) return; _cmAt = Date.now();
+  _gjPost({ action:'cmCount', fp:id, tok:tok }).then(function (r) {
+    var n = r && r.ok ? r.n : 0; if (!c || _cmWho !== id) return;
+    c.textContent = n > 99 ? '99+' : String(n); c.classList.toggle('on', n > 0);
+  }, function () {});
+}
 function _ubiQuery() {   // r = request, m = member, from the push link. taken before the address is cleaned
   var q = new URLSearchParams(location.search), r = q.get('r') || '', m = q.get('m') || '';
   return /^uq[a-z0-9]{8,30}$/.test(r) ? '?r=' + r : /^um[a-z0-9]{8,30}$/.test(m) ? '?m=' + m : '';
@@ -20342,7 +20368,7 @@ function _ubiShow() {
     c.textContent = n > 99 ? '99+' : String(n); c.classList.toggle('on', n > 0);
   }, function () {});
 }
-document.addEventListener('visibilitychange', function () { if (!document.hidden && currentUser) _ubiShow(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && currentUser) { _ubiShow(); _cmShow(); } });
 function _ubiInv(y) {   // the 「U비서」 row in the link-send window
   if (!document.body || document.body.classList.contains('ubi-inv') === y) return;
   document.body.classList.toggle('ubi-inv', y);
@@ -20361,7 +20387,7 @@ function _ubiSelectCustomer(ev) {
   return false;
 }
 function _applyMomdeunLock() {
-  _ubiShow();
+  _ubiShow(); _cmShow();
   var off = !!(currentUser && currentUser.momdeun === false);
   if (document.body) document.body.classList.toggle('momdeun-off', off);
   if (document.body) document.body.classList.toggle('first-off', !!(currentUser && currentUser.first === false));
@@ -20778,13 +20804,37 @@ function showNohupaiVersionPicker() {
 // open jenius (제니스 케어맵) with logged-in fp code so it auto-logs-in
 function openJeniusConsult(e) {
   if (e && e.preventDefault) e.preventDefault();
+  if (_cm2Ok()) { showCaremapVersionPicker(); return false; }   // 407
+  _openJeniusV1();
+  return false;
+}
+function _openJeniusV1() {
   var base = 'https://unice-vip.co.kr/coverage.html';
   var url = base;
   if (currentUser && currentUser.id) {
     url = base + '?fp=' + encodeURIComponent(currentUser.id) + '&from=unispace';
   }
   window.open(url, '_blank');
-  return false;
+}
+// 407: V2.0 = caremap/ (KB손보 보장분석지 PDF). a phone stays in the same window, so 닫기 comes straight back here
+function _openCaremapV2() {
+  if (_isPhoneWidth()) { window.location.href = 'caremap/index.html'; return; }
+  window.open('caremap/index.html', '_blank');
+}
+function showCaremapVersionPicker() {
+  renderVersionPicker({
+    id: 'cmapVerOverlay',
+    emoji: '\u26A1',
+    title: '케어맵',
+    accent: 'var(--blue)',
+    tint: 'rgba(59,130,246,0.12)',
+    items: [
+      { emoji: '\u26A1', tint: 'rgba(59,130,246,0.12)', name: '제니스 케어맵 V1.0',
+        desc: '보험금 청구할 곳 정리 · 기존 버전', ok: true, go: _openJeniusV1 },
+      { emoji: '<svg class="ubi-ic" style="width:26px;height:26px;margin:0" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#FFC9A6"/><path d="M9 3.6a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM6.4 14.6V9.9c0-1.5 1.1-2.3 2.6-2.3s2.6.8 2.6 2.3v4.7z" fill="#1F181A"/></svg>', tint: 'rgba(255,201,166,0.28)', name: '유니스 케어맵 V2.0',
+        desc: '보장분석지로 PT와 제안서까지', ok: true, go: _openCaremapV2 }
+    ]
+  });
 }
 // ── 고객 이관 관리 ─────────────────────────────────
 function openTransfer() {
@@ -30784,7 +30834,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 407;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 408;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
