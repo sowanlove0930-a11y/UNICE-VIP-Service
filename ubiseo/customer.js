@@ -35,7 +35,7 @@
       var other=first.dataset.v==='ddi'?'vote':'ddi',btn=el('button','ce-jump ce-fun');
       btn.type='button';btn.dataset.a='to';btn.dataset.v=other;
       btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(other==='vote'?'<path d="M7 6h10c3 0 4 5 4 10 0 4-3 4-6-1H9c-3 5-6 5-6 1 0-5 1-10 4-10Z"/><path d="M7 10h4M9 8v4m6-1h.1m2-2h.1"/>':'<path d="m12 2 2.5 7L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-3Z"/>')+'</svg>';
-      btn.appendChild(el('span','',other==='vote'?'오늘의 한 판':'오늘의 띠BTI'));
+      btn.appendChild(el('span','',other==='vote'?'한판승부':'오늘의 띠BTI'));
       btn.appendChild(el('small','',other==='vote'?'오늘의 게임과 퀴즈':'오늘의 조언'));
       if(rep&&rep.parentNode===page)page.insertBefore(btn,rep.nextSibling);else page.appendChild(btn);
     }
@@ -152,7 +152,7 @@
   }
   if(pg==='vote'){
     var play=root.querySelector('[data-a="bngo"] span');
-    if(tidy(play)==='시작하기')put(play,'오늘의 한 판 시작');
+    if(tidy(play)==='시작하기')put(play,'한판승부 시작');
     var quiz=q('[data-a="bnex"] small');
     if(tidy(quiz)==='덤문제')put(quiz,'가볍게 퀴즈 풀기');
     var slots=q('.bn-w4');
@@ -490,22 +490,7 @@ function calmStart(root,pg){
   }
   var ex=q('.body>.ex'),title=q('.top>b'),lab=title?title.textContent:'',msg=q('.body>.emp>b');
   switch(pg){
-    case 'inst':
-      txt('[data-a=inst] span','U비서 설치하기');
-      txt('[data-a=instno]','설치 없이 시작하기');
-      txt('.im>span:nth-child(2)>b','약 1분');
-      change(q('.if>div:first-child p'),'서류를 찍으면 담당 FP에게 갑니다','서류 사진을 담당 FP에게 보내요');
-      change(q('.if>div:last-child p'),'궁금한 것은 바로 물어보세요','궁금한 점을 바로 물어보세요');
-      break;
-    case 'insth':
-      head('홈 화면에 U비서 추가하기');
-      txt('[data-a=instno]','설치 없이 시작하기');
-      change(q('.body>.nt'),'홈 화면에 U비서가 생기면 그 그림을 눌러 시작하세요.','홈 화면에서 U비서 아이콘을 눌러 시작하세요.');
-      break;
-    case 'instok':
-      status('홈 화면에서 시작하세요',['잠시 뒤 홈 화면에 나타나는','U비서 아이콘을 눌러 주세요.']);
-      txt('[data-a=instno] span','여기서 계속하기');
-      break;
+    case 'inst': case 'insth': case 'instok': return;
     case 'pc':
       head('휴대폰으로 QR 코드를 찍어 주세요');
       txt('.body>.ex','카메라에 표시된 링크를 누르면 설치 화면이 열려요.');
@@ -521,19 +506,10 @@ function calmStart(root,pg){
       txt('[data-a=pol]','개인정보 저장·이용 안내 보기');
       txt('[data-a=j1] span','본인 정보 확인하기');
       break;
-    case 'pick':
-      head('아침에 무엇을 보실래요?');
-      // 실제 앱과 달리 체험판은 선택 클래스를 직접 전환한다. 두 경우 모두 같은 선택 표시를 사용한다.
-      Array.prototype.forEach.call(body.querySelectorAll('[data-a=pk]'),function(btn){
-        var p=btn.querySelector('p'),badge=btn.querySelector('em');
-        if(p&&p.querySelector('br'))p.textContent=btn.dataset.v==='d'?'사주와 MBTI로 보는 오늘':'매일 하나씩 달라지는 게임';
-        if(badge)badge.setAttribute('aria-hidden','true');
-      });
-      txt('.body>.nt','아침 화면은 나중에 바꿀 수 있어요.');
-      break;
+    case 'pick': return;
     case 'join2':
-      head('한 줄에 하나씩 골라 주세요');
-      txt('.body>.ex','네 글자로 내 성향을 띠BTI에 반영해요.');
+      head(lab==='멤버십 가입'?'MBTI를 아시나요?':'한 줄에 하나씩 골라 주세요');
+      txt('.body>.ex',lab==='멤버십 가입'?'한 줄에 하나씩 골라 주세요. 잘 모르시면 아래에서 건너뛰어도 돼요.':'네 글자로 내 성향을 띠BTI에 반영해요.');
       if(lab==='MBTI 넣기'||lab==='MBTI 설정'){
         txt('.top>b','MBTI 설정');
         txt('[data-a=j2no]','MBTI 없이 보기');
