@@ -1066,7 +1066,7 @@ body.theme-light .sub-item:hover .sub-item-arrow { background: rgba(26,39,68,0.0
 .av-bravo-br { background: var(--bravo-soft); color: var(--bravo-deep);  border: 1px solid rgba(123,82,208,.3); font-weight: 800; }
 .branch-alpha { color: var(--alpha-deep) !important; }
 .branch-bravo { color: var(--bravo-deep) !important; }
-.att-fp-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.att-fp-name { font-size: 12px; font-weight: 600; color: var(--text); word-break: keep-all; }
 .att-fp-time { font-size: 10px; color: var(--text3); margin-left: auto; font-variant-numeric: tabular-nums; }
 .att-fp-branch { font-size: 10px; color: var(--text3); }
 .att-col-empty { font-size: 12px; color: var(--text3); text-align: center; padding: 16px 0; }
@@ -2181,6 +2181,7 @@ body.theme-light .awl-wrap { background:#fff; }
 .awm-trkh .why { flex-basis:100%; font-size:10.5px; color:#8B8574; font-weight:600; margin-top:-2px; }
 .awm-trkh .why b { color:#22314A; }
 .awm-m50h { font-size:11px; line-height:1.5; }
+.awm-perk { display:block; margin-top:5px; padding:6px 9px; border-radius:8px; background:#FFF6E0; color:#6B4A00; font-size:11px; line-height:1.5; font-weight:600; word-break:keep-all; }
 .awm-hold.ok span { border-color:#BFE3D2; color:#177A55; }
 .awm-hold.ok span.b { border-color:#D8CDEF; color:#4B3A8A; }
 
@@ -4322,6 +4323,15 @@ body:not(.theme-light) .rc2-text::placeholder { color:#7A8294; }
 .mysch-lock button { display:block; margin:10px auto 0; padding:10px 26px; border:none; border-radius:9px; background:#6D28D9; color:#fff; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
 .mysch-toggle { display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:12px; color:var(--text2); }
 .mysch-toggle input { accent-color:#6D28D9; margin:0; }
+.a27-johoe { display:flex; align-items:center; gap:12px; padding:11px 13px; margin-bottom:12px; border:1px solid var(--bdr); border-radius:10px; background:var(--surface); cursor:pointer; }
+.a27-johoe .tx { flex:1; min-width:0; }
+.a27-johoe .tx b { display:block; font-size:13px; font-weight:700; color:var(--text); }
+.a27-johoe .tx span { display:block; font-size:11px; color:var(--text3); margin-top:3px; line-height:1.45; }
+.a27-johoe input { position:absolute; opacity:0; width:0; height:0; }
+.a27-johoe .sw { flex:none; width:44px; height:26px; border-radius:13px; background:#CFCBC2; position:relative; transition:background .15s; }
+.a27-johoe .sw::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .15s; }
+.a27-johoe input:checked + .sw { background:#B8860B; }
+.a27-johoe input:checked + .sw::after { left:21px; }
 .rc2-pk-dow { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; font-size:10px; color:var(--text3); text-align:center; margin-bottom:2px; }
 .rc2-pk-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
 .rc2-pk-day { min-height:46px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:4px; font-size:12px; color:var(--text); border-radius:6px; cursor:pointer; }
@@ -8244,6 +8254,7 @@ function _calcMyAtt(fpId) {
     var rec = attDb[date][fpId];
     if (!rec) return;
     if (rec.status === '지각') res.late++;
+    else if (rec.status === '결석') res.absent++;
     else res.normal++;
   });
   // 미출석: 사전보고에 미출석예정으로 보고했거나, 출결 없이 미출결 처리된 날
@@ -9280,6 +9291,23 @@ var WHOLIDAY_BY_YM = { '2026-12': 800000 };
 function _whMin(ym){ var k = String(ym || getCurrentYM()).slice(0, 7); return WHOLIDAY_BY_YM[k] || WHOLIDAY_MIN; }
 function _whMan(ym){ return Math.round(_whMin(ym) / 10000); }
 function _whUp(ym){ return _whMin(ym) !== WHOLIDAY_MIN; }
+// ── 2027 클럽 이름 (대표 2027-01-02 · 영업방향 설명회 P-3) ──
+// 2027-01 실적부터: 100만 = 챔피언스 클럽 (옛 유니콘즈클럽) · 70만 = 마스터즈 클럽 (옛 워킹홀리데이). 그 전 달을 보면 옛 이름 그대로.
+var CLUB27_FROM = '2027-01';
+function _club27(ym){ return String(ym || getCurrentYM()).slice(0, 7) >= CLUB27_FROM; }
+function _clubU(ym){ return _club27(ym) ? { ic:'🏆', nm:'챔피언스 클럽', sh:'챔피언스' } : { ic:'🦄', nm:'유니콘즈클럽', sh:'유니콘즈' }; }
+function _clubH(ym){ return _club27(ym) ? { ic:'🎓', nm:'마스터즈 클럽', sh:'마스터즈' } : { ic:'✈️', nm:'워킹홀리데이', sh:'워홀' }; }
+// 70만 (마스터즈) 은 2027-01 실적부터 종신 적용 없이 보장월초 그대로 센다. 100만 (챔피언스) 은 종신 적용 그대로 (대표 2027-01-02 11:02)
+function _holiFull(ym){ return _club27(ym); }
+// 종신 적용 금액이 쓰이는 곳의 이름 (업적 입력 카드): 2027 = 지점목표 · 챔피언스
+function _clubPair(ds){ var ym = String(ds || '').slice(0, 7) || getCurrentYM(); return _holiFull(ym) ? _clubU(ym).sh : (_clubU(ym).sh + ' · ' + _clubH(ym).sh); }
+// 혜택 한 줄 (설명회 P-3 장표 그대로)
+function _clubPerk(key, ym){
+  if (!_club27(ym)) return '';
+  if (key === 'uni') return '마스터즈 혜택 + 자기계발비 15만 원 이내 실비 지원<br>두 달 합산 200만 이상 = 챔피언스 만찬 초대';
+  if (key === 'holi') return '외부 강사 프리미엄 특강 · 캐주얼 런치 · 리프레쉬권 1개';
+  return '';
+}
 var _unicornRows = null;
 function loadUnicornClub(ym){
   var el = document.getElementById('unicornClub');
@@ -9427,8 +9455,8 @@ function _awlApplyStdFlag(res){
 // 그 달 선이 더 높으면 (2026-12 = 80만) 여기서 정확히 다시 나눈다: 종신 적용 금액 >= 선 = 달성, 보장월초만 >= 선 = 미달
 function _awlApplyHoliLine(res){
   if (!res || !res.ok || !res.holiday) return res;
-  var line = _whMin(res.ym), srv = (res.thresholds && res.thresholds.holi) || WHOLIDAY_MIN;
-  if (line <= srv) return res;
+  var line = _whMin(res.ym), srv = (res.thresholds && res.thresholds.holi) || WHOLIDAY_MIN, full = _holiFull(res.ym);
+  if (line <= srv && !full) return res;
   var d; try { d = JSON.parse(JSON.stringify(res)); } catch(e) { return res; }
   var pool = [];
   [d.holiday, d.holidayMiss].forEach(function(g){ if (g) ['alpha','bravo'].forEach(function(b){ pool = pool.concat(g[b] || []); }); });
@@ -9436,8 +9464,10 @@ function _awlApplyHoliLine(res){
   pool.forEach(function(x){
     var a = parseInt(x.amount, 10) || 0;
     var rc = (x.rec === undefined || x.rec === null) ? a : (parseInt(x.rec, 10) || 0);
+    if (full) { if (a >= line) { x.rec = a; x.recText = x.amountText; x.cut = []; x.cuts = []; ok.push(x); } return; }   // 2027: 보장월초 그대로
     if (rc >= line) ok.push(x); else if (a >= line) no.push(x);
   });
+  if (full) { ok.sort(function(p, q){ return (parseInt(q.amount, 10) || 0) - (parseInt(p.amount, 10) || 0); }); d.holiFull = true; }
   function sp(arr){ var al = [], br = []; arr.forEach(function(x){ (String(x.branch).indexOf('알파') >= 0 ? al : br).push(x); }); return { alpha: al, bravo: br, count: arr.length }; }
   d.holiday = sp(ok); d.holidayMiss = sp(no);
   d.thresholds = d.thresholds || {}; d.thresholds.holi = line;
@@ -9532,17 +9562,19 @@ function _renderAwardLadder(d) {
   h += '<div class="awl-axis">';
   var _rOn = _awlRecOn(d);
   if (_rOn && d.bOpen && !_awmSumOn(d)) stdCond += ' · <b style="color:#177A55">보장월초 100%</b>';
-  h += _awlTier('awl-t3', 'uni', '100', '', '🦄', '유니콘즈클럽', '', _rOn ? '<b style="color:#B25E09">종신 적용 후</b> 100만 이상' : '보장월초 100만 이상', d.unicorns.count);
+  h += _awlTier('awl-t3', 'uni', '100', '', _clubU(d.ym).ic, _clubU(d.ym).nm, '', _rOn ? '<b style="color:#B25E09">종신 적용 후</b> 100만 이상' : '보장월초 100만 이상', d.unicorns.count);
   var _whN = _whMan(d.ym), _whX = _whUp(d.ym) ? '<span class="awl-plus" style="background:#FFE9D6;color:#B25E09">' + mn + '월만 상향</span>' : '';   // 360
-  h += _awlTier('awl-t2', 'holi', String(_whN), '', '✈️', '워킹홀리데이', _whX, _rOn ? '<b style="color:#B25E09">종신 적용 후</b> ' + _whN + '만 이상' : '보장월초 ' + _whN + '만 이상', d.holiday.count);
+  h += _awlTier('awl-t2', 'holi', String(_whN), '', _clubH(d.ym).ic, _clubH(d.ym).nm, _whX, _holiFull(d.ym) ? '<b style="color:#177A55">보장월초 100%</b> ' + _whN + '만 이상' : _rOn ? '<b style="color:#B25E09">종신 적용 후</b> ' + _whN + '만 이상' : '보장월초 ' + _whN + '만 이상', d.holiday.count);
   var _sumP = (_awmSumOn(d) && d.bOpen && d.all) ? d.all.filter(function(x){ return x.prevOk; }).length : -1;
-  var stdExtra = stdBadge + '<span class="awl-plus">출결 ' + d.attFloorA + '%</span>'
+  var stdExtra = stdBadge + (d.stdNoAtt ? '' : '<span class="awl-plus">출결 ' + d.attFloorA + '%</span>')
     + (_sumP >= 0 ? '<span class="awl-plus" style="background:#DFF3EC;color:#177A55">' + pn + '월 달성 ' + _sumP + '명</span>' : '')
     + ((AWL_SHOW_HOLDERS && d.holders && d.holders.list) ? '<span class="awl-plus" style="background:#FFF3C4;color:#6B5200">현재 ' + d.holders.label + ' 자격 ' + d.holders.count + '명</span>' : '');
   h += _awlTier('awl-t1', 'std', '50', stdSub, '🎖️', '스탠다드FP', stdExtra, stdCond, d.standard.count);
   h += '</div>';
   h += '<div class="awl-hint">' + (d.bOpen ? pn + '~' : '') + mn + '월 실적 기준 · 스탠다드FP만 <b>' + _awlQual(d) + ' 자격</b>'
-    + (_rOn ? '<br>🦄 유니콘즈 · ✈️ 워킹홀리데이 = 11/1 계약부터 <b style="color:#B25E09">종신 5년납 30% · 7년납 50% 적용</b> · 🎖️ 스탠다드FP = <b style="color:#177A55">보장월초 100%</b>' : '')
+    + (_rOn ? (_club27(d.ym)
+        ? '<br>' + _clubU(d.ym).ic + ' ' + _clubU(d.ym).sh + ' = 11/1 계약부터 <b style="color:#B25E09">종신 5년납 30% · 7년납 50% 적용</b><br>' + _clubH(d.ym).ic + ' ' + _clubH(d.ym).sh + ' · 🎖️ 스탠다드FP = <b style="color:#177A55">보장월초 100%</b>'
+        : '<br>🦄 유니콘즈 · ✈️ 워킹홀리데이 = 11/1 계약부터 <b style="color:#B25E09">종신 5년납 30% · 7년납 50% 적용</b> · 🎖️ 스탠다드FP = <b style="color:#177A55">보장월초 100%</b>') : '')
     + '</div>';
   h += '</div>';
   host.innerHTML = h;
@@ -9583,8 +9615,8 @@ function _awmPaint() {
 
   var ic, title, sub;
   var _recSub = _awlRecOn(d) ? ' · <b style="color:#B25E09">11/1 계약부터 종신 5년납 30% · 7년납 50% 적용</b>' : '';
-  if (key === 'uni') { ic = '🦄'; title = '유니콘즈클럽'; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + '100만 이상' + _recSub; }
-  else if (key === 'holi') { ic = '✈️'; title = '워킹홀리데이'; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + _whMan(d.ym) + '만 이상' + (_whUp(d.ym) ? ' <b style="color:#B25E09">(' + mn + '월만 상향)</b>' : '') + _recSub; }
+  if (key === 'uni') { ic = _clubU(d.ym).ic; title = _clubU(d.ym).nm; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + '100만 이상' + _recSub; }
+  else if (key === 'holi') { ic = _clubH(d.ym).ic; title = _clubH(d.ym).nm; sub = mn + '월 · ' + (_recSub ? '' : '보장월초 ') + _whMan(d.ym) + '만 이상' + (_whUp(d.ym) ? ' <b style="color:#B25E09">(' + mn + '월만 상향)</b>' : '') + _recSub; }
   else {
     ic = '🎖️'; title = '스탠다드FP · ' + _awlQual(d) + ' 자격';
     if (_awmSumOn(d)) sub = _awmSumSub(d); else
@@ -9593,6 +9625,8 @@ function _awmPaint() {
       : (mn + '월 50만↑ · 출결 ' + d.attFloorA + '%↑');
   }
 
+  if (key === 'holi' && _holiFull(d.ym)) sub = mn + '월 · 보장월초 ' + _whMan(d.ym) + '만 이상 · <b style="color:#177A55">종신 적용 없이 보장월초 100%</b>';
+  if (!isStd && _clubPerk(key, d.ym)) sub += '<span class="awm-perk">🎁 ' + _clubPerk(key, d.ym) + '</span>';
   document.getElementById('awmIc').textContent = ic;
   document.getElementById('awmTitle').textContent = title;
   document.getElementById('awmSub').innerHTML = sub;
@@ -9760,7 +9794,7 @@ function _awmAllRow(x, d) {
           + ' = <b>' + _manTxt(x.sum) + '</b>'
           + ' · 출결 ' + mn + '월 ' + x.curAtt + '% / 평균 ' + x.avgAtt + '%';
   } else {
-    line2 = mn + '월 <b>' + _manTxt(x.curAmount) + '</b> · 출결 ' + x.curAtt + '%';
+    line2 = mn + '월 <b>' + _manTxt(x.curAmount) + '</b>' + (d.stdNoAtt ? '' : ' · 출결 ' + x.curAtt + '%');
   }
   var right = '';
   if (x.ok) {
@@ -9774,7 +9808,7 @@ function _awmAllRow(x, d) {
     tags += amtNeed > 0
       ? '<span class="awm-tag no">업적 -' + _manTxt(amtNeed) + '</span>'
       : '<span class="awm-tag ok2">업적 OK</span>';
-    tags += attNeed > 0
+    if (!d.stdNoAtt) tags += attNeed > 0
       ? '<span class="awm-tag att">출결 -' + attNeed + '일</span>'
       : '<span class="awm-tag ok2">출결 OK</span>';
     right = '<div class="awm-tags">' + tags
@@ -9859,6 +9893,10 @@ function _awmSumOn(d) { return !!(d && d.stdRule === 'sum100'); }
 function _awmSumSub(d) {
   var mn = _awlMon(d.ym), pn = _awlMon(d.prevYm);
   var nx = _awlMon(d.cycle && d.cycle.m2 ? d.cycle.m2 : d.qualYm);
+  if (d.stdNoAtt) {   // 2027: 출결 없이 업적만 (대표 2027-01-02)
+    if (!d.bOpen) return '<span class="awm-m50h">' + mn + '월 50만↑ = ' + mn + '월 달성<br>' + mn + '~' + nx + '월 누계 100만이면 <b>' + _awlQual(d) + ' 자격</b></span>';
+    return '<span class="awm-m50h"><b>' + pn + '~' + mn + '월 누계 100만↑</b> = ' + _awlQual(d) + ' 자격<br>' + pn + '월 50만↑은 ' + pn + '월 달성 ✓</span>';
+  }
   if (!d.bOpen) {
     return '<span class="awm-m50h">' + mn + '월 50만↑ · 출결 ' + d.attFloorA + '%↑ = ' + mn + '월 달성<br>'
       + mn + '~' + nx + '월 누계 100만이면 <b>' + _awlQual(d) + ' 자격</b></span>';
@@ -9910,7 +9948,7 @@ function _awmSumRow(x, d) {
   var an = x.curNeed || 0, dn = x.attNeedDays || 0;
   var right = '<div class="awm-tags">'
     + (an > 0 ? '<span class="awm-tag no">업적 -' + _needTxt(an) + '</span>' : '<span class="awm-tag ok2">업적 OK</span>')
-    + (dn > 0 ? '<span class="awm-tag att">출결 -' + dn + '일</span>' : '<span class="awm-tag ok2">출결 OK</span>')
+    + (d.stdNoAtt ? '' : (dn > 0 ? '<span class="awm-tag att">출결 -' + dn + '일</span>' : '<span class="awm-tag ok2">출결 OK</span>'))
     + '</div>';
   return '<div class="awm-item awm-arow">'
     + '<span class="awm-av ' + brCls + '">' + ini + '</span>'
@@ -9948,7 +9986,7 @@ function _awmSumHtml(d) {
   h += '<div class="awm-trkbox a"><div class="awm-trkh"><span class="k a">✓</span><span class="t">' + _awlQual(d) + ' 자격 확정</span>'
     + '<span class="sub">' + (showA ? '알파 ' + oa.length : '') + (showA && showB ? ' · ' : '') + (showB ? '브라보 ' + ob.length : '') + '</span>'
     + '<span class="cnt">' + (oa.length + ob.length) + '명</span></div>';
-  if (!oa.length && !ob.length) h += '<div class="awm-empty">아직 없어요 · 누계 100만 + 출결을 채우면 바로 여기로 올라와요</div>';
+  if (!oa.length && !ob.length) h += '<div class="awm-empty">' + (d.stdNoAtt ? '아직 없음 · 누계 100만을 채우면 여기에 표시' : '아직 없어요 · 누계 100만 + 출결을 채우면 바로 여기로 올라와요') + '</div>';
   else {
     h += '<div class="awm-hold ok">';
     oa.concat(ob).forEach(function(x){ h += '<span class="' + (_awmIsA(x) ? 'a' : 'b') + '">' + _awlEsc(x.name) + '</span>'; });
@@ -10315,7 +10353,7 @@ function renderTop10() {
   var _past = (typeof _perfIsPast==='function') && _perfIsPast();
   var st = document.getElementById('perfSecTitle'); if(st) st.textContent='🏆 '+_mn+'월 유니스 업적 현황';
   var tt = document.getElementById('topListTitle'); if(tt) tt.textContent='🏆 보장월초 TOP 10';
-  var ts = document.getElementById('topListSub'); if(ts) ts.innerHTML=_mn+'월 누계 · 일시납 제외 · 🦄100만↑ ✈️'+_whMan(_selYm)+'만↑'+(_perfRecOn(_selYm+'-01') ? ' <b style="color:#B25E09">종신 적용 기준</b>' : '');
+  var ts = document.getElementById('topListSub'); if(ts) ts.innerHTML=_mn+'월 누계 · 일시납 제외 · '+(_holiFull(_selYm) ? _clubU(_selYm).ic+'100만↑ <b style="color:#B25E09">종신 적용</b> · '+_clubH(_selYm).ic+_whMan(_selYm)+'만↑ 보장월초' : '🦄100만↑ ✈️'+_whMan(_selYm)+'만↑'+(_perfRecOn(_selYm+'-01') ? ' <b style="color:#B25E09">종신 적용 기준</b>' : ''));
   if(_past){ return; } // 지난달 조회 중엔 _renderPastBojang 이 담당 (덮어쓰기 방지)
   // first paint: the month's full list (fetched by renderActTop4 for all FPs), else the bundle's top 5,
   // else the local log for users who hold everyone; others wait for the server list
@@ -10374,7 +10412,7 @@ function _dashTopHtml(rows, empty){
     var fp = rows[i], isB = _dashIsBravo(fp.branch), isA = !isB && _dashIsAlpha(fp.branch);
     // 255: 보장월초 stays the number and the order; the applied amount gives 🦄 / ✈️ and shows under a cut row
     var a = parseInt(fp.amt,10)||0, rc = _perfRowRec(fp);
-    var bdg = rc >= UNICORN_MIN ? '<span class="bdg">🦄</span>' : (rc >= _whL ? '<span class="bdg">✈️</span>' : '');
+    var bdg = rc >= UNICORN_MIN ? '<span class="bdg">' + _clubU(_dashYm()).ic + '</span>' : ((_holiFull(_dashYm()) ? a : rc) >= _whL ? '<span class="bdg">' + _clubH(_dashYm()).ic + '</span>' : '');
     var sub = rc < a ? '<span class="sub">'+_perfRecLabel(fp.cut)+' '+rc.toLocaleString()+'원</span>' : '';
     h += '<div class="dash-top-row v2">'+
       (i<3 ? '<span class="rk" style="font-size:13px">'+medals[i]+'</span>' : '<span class="rk" style="font-size:11px;color:var(--text3)">'+(i+1)+'</span>')+
@@ -11673,7 +11711,7 @@ function _perfPayBlock(i, p){
   if(y && a>0){
     var pc=_perfPayPct(y), rc=pc>=100 ? a : Math.round(a*pc/100);
     h+='<div class="pf-rec"><div class="pf-rec-t">📌 이 계약은 이렇게 들어가요</div>'+
-      '<div class="pf-rec-r '+(pc<100?'cut':'full')+'"><span class="k">🎯 지점목표 · 유니콘즈 · 워홀</span><b>'+rc.toLocaleString()+'원</b><i>'+pc+'%</i></div>'+
+      '<div class="pf-rec-r '+(pc<100?'cut':'full')+'"><span class="k">🎯 지점목표 · '+_clubPair((document.getElementById('perfDate')||{}).value)+'</span><b>'+rc.toLocaleString()+'원</b><i>'+pc+'%</i></div>'+
       '<div class="pf-rec-r full"><span class="k">💰 수수료 · 시책 · 🎖️ 스탠다드FP</span><b>'+a.toLocaleString()+'원</b><i>100%</i></div></div>';
   }
   return h+'</div>';
@@ -11913,7 +11951,7 @@ function updatePerfProdSum(){
     var v=_perfProdRec({ cat:p.cat, pay:(parseInt(p.pay,10)||0), amount:n }, ds); rec+=v; if(v<n) cuts.push({ pct:_perfPayPct(p.pay) }); } } });
   if(cnt>0 || lcnt>0 || ccnt>0){
     el.innerHTML='집계 '+total.toLocaleString()+'원 · '+cnt+'건'+(lcnt?'  |  일시납(제외) '+lump.toLocaleString()+'원 · '+lcnt+'건':'')+(ccnt?'  |  🚗 자동차(제외) '+car.toLocaleString()+'원 · '+ccnt+'건':'')+
-      (rec<total ? '<div class="pf-sum-rec">🎯 '+_perfRecLabel(cuts)+' '+rec.toLocaleString()+'원 (지점목표·유니콘즈·워홀)</div>' : '');
+      (rec<total ? '<div class="pf-sum-rec">🎯 '+_perfRecLabel(cuts)+' '+rec.toLocaleString()+'원 (지점목표·'+_clubPair(ds).replace(' · ','·')+')</div>' : '');
     el.style.display='';
   }
   else el.style.display='none';
@@ -15897,8 +15935,10 @@ function openSchedForm(id){
       _setSchedDate(s.date||'');
       _setRangeEnd('schedEndDate','schedEndDisp', _schedIsRun(s) ? _schedEnd(s) : '');
       document.getElementById('schedTime').value=s.time||'';
+      _schedJohoeSet(String(s.johoe||'Y')!=='N');
     }
   } else {
+    _schedJohoeSet(true);
     schedSetType('life');
     document.getElementById('schedCompany').value='';
     document.getElementById('schedTitle').value='';
@@ -15909,6 +15949,13 @@ function openSchedForm(id){
   document.getElementById('schedFormOverlay').classList.add('open');
 }
 function closeSchedForm(){ document.getElementById('schedFormOverlay').classList.remove('open'); }
+// 2027 근태: 지사 일정에 「조회 있는 날」로 등록된 날 = 오전활동 0.5개 차감 · 리프레쉬권 불가
+function _schedJohoeSet(on){ var c=document.getElementById('schedJohoe'); if(c){ c.checked=!!on; _schedJohoeHint(); } }
+function _schedJohoeHint(){
+  var c=document.getElementById('schedJohoe'), h=document.getElementById('schedJohoeHint'); if(!c||!h) return;
+  h.textContent = c.checked ? '켜 두면 이 날 오전활동 보고는 자율출결권 0.5개 차감, 리프레쉬권은 쓸 수 없음' : '꺼 두면 조회 없는 날로 계산 (오전활동 보고 차감 없음)';
+}
+function _schedJohoeVal(){ var c=document.getElementById('schedJohoe'); return (c && !c.checked) ? 'N' : 'Y'; }
 function saveSchedule(){
   if(!_schedIsAdmin()){ showToast('⚠️ 권한이 없습니다'); return; }
   var date=document.getElementById('schedDate').value;
@@ -15925,13 +15972,13 @@ function saveSchedule(){
   if(_schedEditId){
     for(var i=0;i<db.length;i++){
       if(db[i].id===_schedEditId){
-        db[i].type=_schedType; db[i].date=date; db[i].endDate=endDate; db[i].title=title; db[i].company=company; db[i].time=time;
+        db[i].type=_schedType; db[i].date=date; db[i].endDate=endDate; db[i].title=title; db[i].company=company; db[i].time=time; db[i].johoe=_schedJohoeVal();
         item=db[i];
         break;
       }
     }
   } else {
-    item={ id:'sch_'+Date.now()+'_'+Math.random().toString(36).substr(2,5), type:_schedType, date:date, endDate:endDate, title:title, company:company, time:time, by:(currentUser?currentUser.name:'') };
+    item={ id:'sch_'+Date.now()+'_'+Math.random().toString(36).substr(2,5), type:_schedType, date:date, endDate:endDate, title:title, company:company, time:time, johoe:_schedJohoeVal(), by:(currentUser?currentUser.name:'') };
     db.push(item);
   }
   saveSchedDB(db);
@@ -16985,7 +17032,7 @@ function _fpAllRows(){
   return Object.keys(byFp).map(function(k){ return byFp[k]; });
 }
 function _buildFpExcel(){
-  var allRows=_fpAllRows();
+  var allRows=_fpAllRows(), _hfX=_holiFull(getCurrentYM());   // 2027: 70만 칸은 보장월초 그대로
   var now=new Date();
   var hh=('0'+now.getHours()).slice(-2);
   var mm=('0'+now.getMinutes()).slice(-2);
@@ -17002,11 +17049,11 @@ function _buildFpExcel(){
   }
   function _tierCnt(rows2){
     var s=0,h=0,u=0;
-    (rows2||[]).forEach(function(f){ var t=_tierOf(f.total), tr=_tierOf(f.rec); if(t>=1)s++; if(tr>=2)h++; if(tr>=3)u++; });
+    (rows2||[]).forEach(function(f){ var t=_tierOf(f.total), tr=_tierOf(f.rec); if(t>=1)s++; if((_hfX ? t : tr)>=2)h++; if(tr>=3)u++; });
     return { std:s, hol:h, uni:u };
   }
   // 255: 스탠다드 on 보장월초 (100%), 워홀 · 유니콘즈 on the 종신 applied amount -> the highest tier one row reaches
-  function _tierRow(f){ var r=_tierOf(f.rec); return r>=2 ? r : (_tierOf(f.total)>=1 ? 1 : 0); }
+  function _tierRow(f){ var r=_tierOf(f.rec), t=_tierOf(f.total); if(_hfX) return r>=3 ? 3 : (t>=2 ? 2 : (t>=1 ? 1 : 0)); return r>=2 ? r : (t>=1 ? 1 : 0); }
   // perf TOP5: whole-branch total desc, fpId -> rank 1..5
   var _perfRank={};
   (function(){
@@ -17062,7 +17109,7 @@ function _buildFpExcel(){
     ws.columns=[{width:7},{width:11},{width:10},{width:8},{width:13},{width:13},{width:6},{width:12},{width:12},{width:12},{width:13},{width:11},{width:13},{width:11}];
     ws.pageSetup={ orientation:'portrait', fitToPage:true, fitToWidth:1, fitToHeight:1, paperSize:9, horizontalCentered:true, margins:{ left:0.25, right:0.25, top:0.35, bottom:0.35, header:0.2, footer:0.2 } };
     var headers=['\uC9C0\uC810','FP','\uC0AC\uBC88','\uBAA9\uD45C(\uB9CC)','\uD604\uC7AC\uC5C5\uC801(\uC6D0)','종신적용(원)','\uAC74\uC218','\uC0DD\uBCF4(\uC6D0)','\uC190\uBCF4(\uC6D0)','\uC77C\uC2DC\uB0A9(\uC6D0)'];
-    var stdHeaders=['\uD83C\uDF96 \uC2A4\uD0E0\uB2E4\uB4DC\n50\uB9CC','\u2708 \uC6CC\uD640\n70\uB9CC','\uD83E\uDD84 \uC720\uB2C8\uCF58\uC988\n100\uB9CC'];
+    var _c27=_club27(getCurrentYM()); var stdHeaders=['\uD83C\uDF96 \uC2A4\uD0E0\uB2E4\uB4DC\n50\uB9CC', _c27 ? '마스터즈\n70만' : '\u2708 \uC6CC\uD640\n70\uB9CC', _c27 ? '🏆 챔피언스\n100만' : '\uD83E\uDD84 \uC720\uB2C8\uCF58\uC988\n100\uB9CC']; if(_c27){ try{ ws.getColumn(12).width=14; }catch(e27){} }
     function bd(){ return {top:{style:'thin',color:{argb:BD}},bottom:{style:'thin',color:{argb:BD}},left:{style:'thin',color:{argb:BD}},right:{style:'thin',color:{argb:BD}}}; }
 
     var rows=allRows.filter(function(f){
@@ -17103,9 +17150,9 @@ function _buildFpExcel(){
     if(sumLump>0){ _srt.push(_SEP); _srt.push(_lab('\uC77C\uC2DC\uB0A9(\uBCC4\uB3C4) ')); _srt.push(_num(sumLump.toLocaleString(),'FF854F0B',12)); }
     var _tc=_tierCnt(rows);
     _srt.push(_SEP);
-    _srt.push(_lab('\uD83E\uDD84 \uC720\uB2C8\uCF58\uC988 ')); _srt.push(_num(_tc.uni+'\uBA85','FF0C447C',12));
+    _srt.push(_lab(_club27(getCurrentYM()) ? '🏆 챔피언스 ' : '\uD83E\uDD84 \uC720\uB2C8\uCF58\uC988 ')); _srt.push(_num(_tc.uni+'\uBA85','FF0C447C',12));
     _srt.push(_SEP);
-    _srt.push(_lab('\u2708 \uC6CC\uD640 ')); _srt.push(_num(_tc.hol+'\uBA85','FF3B6D11',12));
+    _srt.push(_lab(_club27(getCurrentYM()) ? '🎓 마스터즈 ' : '\u2708 \uC6CC\uD640 ')); _srt.push(_num(_tc.hol+'\uBA85','FF3B6D11',12));
     _srt.push(_SEP);
     _srt.push(_lab('\uD83C\uDF96 \uC2A4\uD0E0\uB2E4\uB4DC ')); _srt.push(_num(_tc.std+'\uBA85','FF9A4F0F',12));
     sm.value={ richText:_srt };
@@ -17171,7 +17218,7 @@ function _buildFpExcel(){
       // 255: 스탠다드 on 보장월초 (100%), 워홀 · 유니콘즈 on the 종신 applied amount
       var _lv=_tierOf(f.total), _lvR=_tierOf(f.rec);
       _tierCell(ws, rn, 11, 1, bd, _lv, f.total);
-      _tierCell(ws, rn, 12, 2, bd, _lvR, f.rec);
+      _tierCell(ws, rn, 12, 2, bd, _hfX ? (_lvR>=3 ? 3 : Math.min(_lv, 2)) : _lvR, _hfX ? f.total : f.rec);
       _tierCell(ws, rn, 13, 3, bd, _lvR, f.rec);
       _rankCell(ws, rn, 14, _perfRank[f.id]||0, bd);
       ws.getRow(rn).height=24;
@@ -17230,7 +17277,7 @@ function _buildFpExcel(){
 
     var HR1=4, HR2=5;
     var headers=['\uC9C0\uC810','FP','\uC0AC\uBC88','\uAD6C\uBD84','\uBAA9\uD45C(\uB9CC)','\uD604\uC7AC\uC5C5\uC801(\uC6D0)','종신적용(원)','\uAC74\uC218','\uC0DD\uBCF4(\uC6D0)','\uC190\uBCF4(\uC6D0)','\uC77C\uC2DC\uB0A9(\uC6D0)'];
-    var stdHeaders=['\uD83C\uDF96 \uC2A4\uD0E0\uB2E4\uB4DC\n50\uB9CC','\u2708 \uC6CC\uD640\n70\uB9CC','\uD83E\uDD84 \uC720\uB2C8\uCF58\uC988\n100\uB9CC'];
+    var _c27=_club27(getCurrentYM()); var stdHeaders=['\uD83C\uDF96 \uC2A4\uD0E0\uB2E4\uB4DC\n50\uB9CC', _c27 ? '마스터즈\n70만' : '\u2708 \uC6CC\uD640\n70\uB9CC', _c27 ? '🏆 챔피언스\n100만' : '\uD83E\uDD84 \uC720\uB2C8\uCF58\uC988\n100\uB9CC']; if(_c27){ try{ ws.getColumn(12).width=14; }catch(e27){} }
     for(var hi2=0;hi2<headers.length;hi2++){
       ws.mergeCells(HR1,hi2+1,HR2,hi2+1);
       var hc=ws.getCell(HR1,hi2+1); hc.value=headers[hi2];
@@ -17289,7 +17336,7 @@ function _buildFpExcel(){
       }
       var _lv=_tierOf(f.total), _lvR=_tierOf(f.rec);
       _tierCell(ws, rn, 12, 1, bd, _lv, f.total);
-      _tierCell(ws, rn, 13, 2, bd, _lvR, f.rec);
+      _tierCell(ws, rn, 13, 2, bd, _hfX ? (_lvR>=3 ? 3 : Math.min(_lv, 2)) : _lvR, _hfX ? f.total : f.rec);
       _tierCell(ws, rn, 14, 3, bd, _lvR, f.rec);
       _rankCell(ws, rn, 15, _perfRank[f.id]||0, bd);
       ws.getRow(rn).height=24;
@@ -17663,24 +17710,24 @@ function _perfShareText(){
 
   // 유니콘즈 클럽 / 워킹홀리데이
   var ucSrc = _full || ((_unicornRows && _unicornRows.length) ? _unicornRows : boj);
-  var ucU = [], ucW = [];
+  var ucU = [], ucW = [], _hf = _holiFull(getCurrentYM());
   for (var u=0;u<ucSrc.length;u++){
     var ua = _perfRowRec(ucSrc[u]);
     if (ua >= UNICORN_MIN) ucU.push(ucSrc[u]);
-    if (ua >= _whMin(getCurrentYM())) ucW.push(ucSrc[u]);   // 360
+    if ((_hf ? (parseInt(ucSrc[u].amt, 10) || 0) : ua) >= _whMin(getCurrentYM())) ucW.push(ucSrc[u]);   // 360 · 2027: 마스터즈는 보장월초 그대로
   }
   ucU.sort(_perfByRec);
-  ucW.sort(_perfByRec);
+  ucW.sort(_hf ? function(x, y){ return (parseInt(y.amt, 10) || 0) - (parseInt(x.amt, 10) || 0); } : _perfByRec);
   if (ucU.length){
-    out += '\n[유니콘즈 클럽]' + _tag + '\n';
+    out += '\n[' + (_club27(getCurrentYM()) ? _clubU(getCurrentYM()).nm : '유니콘즈 클럽') + ']' + _tag + '\n';
     for (var u1=0;u1<ucU.length;u1++){
       out += (u1+1) + '. ' + ucU[u1].name + ' ' + _perfRowRec(ucU[u1]).toLocaleString() + '원(' + _perfBrAbbr(ucU[u1].branch) + ')\n';
     }
   }
   if (ucW.length){
-    out += '\n[워킹홀리데이]' + _tag + '\n';
+    out += '\n[' + _clubH(getCurrentYM()).nm + ']' + (_hf ? '' : _tag) + '\n';
     for (var w1=0;w1<ucW.length;w1++){
-      out += (w1+1) + '. ' + ucW[w1].name + ' ' + _perfRowRec(ucW[w1]).toLocaleString() + '원(' + _perfBrAbbr(ucW[w1].branch) + ')\n';
+      out += (w1+1) + '. ' + ucW[w1].name + ' ' + (_hf ? (parseInt(ucW[w1].amt, 10) || 0) : _perfRowRec(ucW[w1])).toLocaleString() + '원(' + _perfBrAbbr(ucW[w1].branch) + ')\n';
     }
   }
 
@@ -21081,7 +21128,7 @@ function _attMonthStats() {
       if (!ids.hasOwnProperty(fid)) continue;
       var rec = dayAtt[fid];
       if (rec && rec.status === '지각') late[fid] = (late[fid] || 0) + 1;
-      if (!rec && !dayPr[fid]) abs[fid] = (abs[fid] || 0) + 1;
+      if ((!rec && !dayPr[fid]) || (rec && rec.status === '결석')) abs[fid] = (abs[fid] || 0) + 1;
       if (dayPr[fid] && !dayPr[fid].proof) unpv[fid] = (unpv[fid] || 0) + 1;
     }
   }
@@ -21123,7 +21170,7 @@ function _attShareText() {
   txt += sec('정상출근', s.normal, function (fp) { return fp.name + brMk(fp) + tmk(fp); });
   txt += sec('지각', s.late, function (fp) {
     var c = st.late[fp.id] || 1;
-    return fp.name + brMk(fp) + tmk(fp) + ' · ' + c + '회';
+    return fp.name + brMk(fp) + tmk(fp) + (fp.st === '결석' ? ' (12시 이후)' : ' · ' + c + '회');
   });
   txt += sec('미출결', s.absent, function (fp) {
     var c = st.abs[fp.id] || 1;
@@ -21131,6 +21178,7 @@ function _attShareText() {
   });
   txt += sec('사전보고', s.pre, function (fp) {
     var c = st.unpv[fp.id] || 0;
+    if (_a27HomeOn(getTodayStr())) { var l = _a27PrLabel(fp), tn = _A27_PR_NAME[fp.type] || fp.type || ''; return fp.name + brMk(fp) + ' ' + (tn && tn !== l[0] ? tn + ' · ' : '') + l[0]; }
     return fp.name + brMk(fp) + ' 미증빙 ' + c + '건';
   });
   return txt;
@@ -21245,9 +21293,9 @@ function _renderAttTodayCards(FPS, todayDb, todayPr) {
       if (proofDone)  approvedArr.push(Object.assign({},fp));
       else if (prRec) prereportArr.push(Object.assign({},fp));
       else            absentArr.push(Object.assign({},fp));
-    } else if (attRec.status === '지각') {
-      if (proofDone)  approvedArr.push(Object.assign({},fp,{time:attRec.time}));
-      else            lateArr.push(Object.assign({},fp,{time:attRec.time, hasPrereport: !!prRec, prType:(prRec&&prRec.type)||'', prNote:(prRec&&prRec.note)||''}));
+    } else if (attRec.status === '지각' || attRec.status === '결석') {
+      if (proofDone && attRec.status !== '결석')  approvedArr.push(Object.assign({},fp,{time:attRec.time}));
+      else            lateArr.push(Object.assign({},fp,{time:attRec.time, st:attRec.status, hasPrereport: !!prRec, prType:(prRec&&prRec.type)||'', prNote:(prRec&&prRec.note)||''}));
     } else {
       normalArr.push(Object.assign({},fp,{time:attRec.time}));
     }
@@ -21298,7 +21346,7 @@ function _renderAttTodayCards(FPS, todayDb, todayPr) {
     if (!_prSeeAll && _prMyBr && _prNb(pr.branch) !== _prMyBr) return;
     if (_bf && _prNb(pr.branch) !== _bf) return;   // 275: 선택 지점만
     var br = (pr.branch || '').replace('지점','');
-    preList.push({ id:fid, name:pr.name||'', branch:br, type:pr.type||'', note:pr.note||'', proof:!!pr.proof });
+    preList.push({ id:fid, name:pr.name||'', branch:br, type:pr.type||'', note:pr.note||'', proof:!!pr.proof, shot:pr.shot||'' });
   });
   preList.sort(function(a,b){
     if (a.proof !== b.proof) return a.proof ? 1 : -1; // 미증빙 먼저
@@ -21338,7 +21386,7 @@ function _renderAttTodayCards(FPS, todayDb, todayPr) {
   var prBadge  = '<span class="att-pr-badge" style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:5px;background:rgba(244,163,38,.12);color:var(--orange);border:1px solid rgba(244,163,38,.2);margin-left:3px">📋사전보고</span>';
 
   document.getElementById('lateList').innerHTML =
-    lateArr.length ? chips(lateArr, true, function(fp){ return fp.hasPrereport ? prBadge : ''; },
+    lateArr.length ? chips(lateArr, true, function(fp){ return (fp.st === '결석' ? '<span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:5px;background:rgba(229,72,77,.1);color:#C0392B;border:1px solid rgba(229,72,77,.25);margin-left:3px;white-space:nowrap">12시 이후</span>' : '') + (fp.hasPrereport ? prBadge : ''); },
                            function(fp){ return fp.hasPrereport ? _attPrReason('late:'+fp.id, fp.prType, fp.prNote) : null; })
                    : '<div class="att-col-empty">없음</div>';
 
@@ -21354,7 +21402,7 @@ function _renderAttTodayCards(FPS, todayDb, todayPr) {
   var prListEl = document.getElementById('prereportList');
   if (prListEl) {
     prListEl.innerHTML = preList.length
-      ? chips(preList, false, function(fp){ return fp.proof ? doneBadge : pendBadge; },
+      ? chips(preList, false, function(fp){ return _a27HomeOn(getTodayStr()) ? _a27PrBadge(fp) : (fp.proof ? doneBadge : pendBadge); },
               function(fp){ return _attPrReason('pre:'+fp.id, fp.type, fp.note); })
       : '<div class="att-col-empty">없음</div>';
   }
@@ -21399,13 +21447,35 @@ function _attSyncBrSeg() {
 
 // ── 274: 사전보고 사유 펼침 ──────────────────────────────
 function _attEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-var _ATT_PR_TYPE_ICON = { '지각예정':'⚠️', '미출석예정':'❌', '활동':'📌', '리프레쉬':'🌿', '기타사유':'📝' };
+var _ATT_PR_TYPE_ICON = { '지각예정':'⚠️', '미출석예정':'❌', '활동':'📌', '리프레쉬':'🌿', '기타사유':'📝', '오전활동':'📌', '병원':'🏥', '가족간병':'🤍', '결석':'❌', '자녀케어':'👶', '리프레쉬권':'🌿' };
+var _A27_PR_NAME = { '가족간병':'가족 간병', '지각예정':'지각 예정' };
+// 2027 유형별 상태 글자: [글자, 색 (g 초록 · o 주황 · n 회색)]
+function _a27PrLabel(fp) {
+  var t = String(fp.type || ''), ok = !!fp.proof;
+  if (t === '오전활동') {   // 인증샷이 있어야 인정 (대표 12-28)
+    var sm = String(fp.shot || '').match(/^(?:\d{4}-\d{2}-\d{2} )?(\d{2}:\d{2})\|(ok|out|cancel)$/);
+    if (ok) return [sm ? ('인증샷 ' + sm[1]) : '인증 확인', 'g'];
+    return (sm && sm[2] !== 'ok') ? ['지점장 확인 필요', 'o'] : ['인증샷 대기', 'o'];
+  }
+  if (t === '병원') return ok ? ['증빙 확인', 'g'] : ['증빙 대기', 'o'];
+  if (t === '가족간병') return ['차감 없음', 'g'];   // 대표 1-2 16:29: 보고하면 차감 0
+  if (t === '결석') return ['결석', 'n'];
+  if (t === '지각예정') return ['지각 예정', 'n'];
+  if (t === '자녀케어') return ['자녀케어', 'g'];
+  if (t === '리프레쉬권') return ['리프레쉬권', 'g'];
+  return ['유형 다시 고르기', 'o'];
+}
+function _a27PrBadge(fp) {
+  var l = _a27PrLabel(fp);
+  var c = l[1] === 'g' ? ['rgba(16,185,129,.14)', '#1F9268', 'rgba(16,185,129,.25)'] : l[1] === 'o' ? ['rgba(244,163,38,.14)', 'var(--orange)', 'rgba(244,163,38,.25)'] : ['rgba(100,116,139,.12)', '#64748B', 'rgba(100,116,139,.25)'];
+  return '<span class="att-pr-badge" style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:5px;background:' + c[0] + ';color:' + c[1] + ';border:1px solid ' + c[2] + ';margin-left:3px">' + l[0] + '</span>';
+}
 // 열림 상태는 key(칸:사번)별로 기억 → 90초마다 다시 그려도 펼친 사유가 닫히지 않는다
 window._attPrOpen = window._attPrOpen || {};
 function _attPrReason(key, type, note) {
   var t = String(type||'').trim(), n = String(note||'').trim();
   var body = '';
-  if (t) body += '<b>' + _attEsc((_ATT_PR_TYPE_ICON[t] || '📋') + ' ' + t) + '</b>';
+  if (t) body += '<b>' + _attEsc((_ATT_PR_TYPE_ICON[t] || '📋') + ' ' + (_A27_PR_NAME[t] || t)) + '</b>';
   if (n) body += (body ? ' · ' : '') + _attEsc(n);
   else   body += (body ? ' · ' : '') + '<span style="opacity:.65">사유 미입력</span>';
   var open = !!window._attPrOpen[key];
@@ -28719,7 +28789,68 @@ document.addEventListener('click',function(e){
   closeActPopup();
 });
 
-var LATE_HOUR = 10, LATE_MIN = 11; // 10:11:00 이후 지각
+var LATE_HOUR = 10, LATE_MIN = 11; // 10:11:00 이후 지각 (2026년 날짜까지)
+// ── 2027 근태: 2027-01-01부터 개별 기준 시각 (기본 10:00)의 :59 까지 정상, 12:01 부터 결석. 최종 판정은 서버 ──
+var A27_HOME_START = '2027-01-01';
+function _a27HomeOn(ds) { return String(ds || getTodayStr()) >= A27_HOME_START; }
+function _a27HomeCache() { try { var c = JSON.parse(localStorage.getItem('unispace_att27_' + currentUser.id) || 'null'); return (c && c.ok) ? c : null; } catch (e) { return null; } }
+// 개별 기준 (a27-3): 세지 않는 날 (예외 기간 · 자율출근 기간 · 안 나오는 요일)은 시각과 상관없이 정상, 요일별 인정 시각이 있으면 그 시각
+function _a27HomeSkip(me, ds) {
+  if (!me) return false;
+  var ex = me.ex || [];
+  for (var i = 0; i < ex.length; i++) { if (ds >= ex[i].f && ds <= ex[i].t) return true; }
+  if (me.special === 'free' && me.freeFrom && ds >= me.freeFrom && ds <= me.freeTo) return true;
+  var p = ds.split('-'), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+  return w >= 1 && w <= 5 && String(me.off || '').indexOf(String(w)) >= 0;
+}
+function _a27HomeJudge(h, m) {
+  var lim = 600, c = _a27HomeCache(), me = c && c.me, ds = getTodayStr();
+  if (_a27HomeSkip(me, ds)) return '정상';
+  var p = ds.split('-'), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+  var lt = me && ((me.lateBy && me.lateBy[String(w)]) || me.late);
+  var mm = String(lt || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (mm) lim = parseInt(mm[1], 10) * 60 + parseInt(mm[2], 10);
+  var t = h * 60 + m;
+  return t > 720 ? '결석' : (t > lim ? '지각' : '정상');
+}
+// 누르자마자 보내는 첫 요청에만 「누른 뒤 걸린 시간」을 붙임 (서버가 폰 시계 어긋남을 가려냄)
+var _a27CiPerf = null;
+function _a27HomeEl(pend, attempt) {
+  try {
+    if (attempt === 1 && _a27CiPerf && _a27CiPerf.sentAt === pend.sentAt && !_a27CiPerf.used && window.performance && performance.now) {
+      _a27CiPerf.used = true;
+      return '&el=' + Math.max(0, Math.round(performance.now() - _a27CiPerf.t));
+    }
+  } catch (e) {}
+  return '';
+}
+function _a27HomeMsg(pend, res, msg) {
+  if (!_a27HomeOn(pend.date)) return msg;
+  var st = res.status || pend.status, tm = String(res.time || pend.time).slice(0, 5);
+  var fix = /서버시각 판정/.test(String(res.memo || '')) ? ' 핸드폰 시계가 실제 시각과 달라 서버 시각으로 판정했습니다. 설정 → 날짜·시간 "자동 설정"을 켜 주세요.' : '';
+  // 누른 뒤 한참 지나 서버에 닿은 체크인은 도착 시각으로 기록됨 (a27-2)
+  if (/도착시각 판정/.test(String(res.memo || ''))) fix = ' 누른 뒤 한참 지나 서버에 닿아 도착 시각으로 기록됐습니다. 그 시각에 사무실에 계셨다면 지점장에게 직권 출결을 요청해 주세요.';
+  if (st === '결석') return '⚠️ ' + tm + ' 체크인 · 12시가 지나 결석 1개로 처리됩니다' + fix;
+  if (st === '지각') return '⚠️ ' + tm + ' 지각 · 자율출결권 0.5개 차감' + fix;
+  return fix ? ('✅ ' + tm + ' 정상 출근 완료!' + fix) : msg;
+}
+// 남은 자출권 숫자 새로 받기. 체크인 직후에는 30~90초 뒤에 (몰리는 시간에 요청을 겹치지 않게)
+var _a27HomeTimer = null;
+function _a27HomeRefresh(delayMs) {
+  if (!currentUser || !_a27HomeOn() || _isCheckinExempt(currentUser)) return;
+  clearTimeout(_a27HomeTimer);
+  _a27HomeTimer = setTimeout(function () {
+    fetch(UNISPACE_GAS_URL + '?action=getAtt27&fp=' + encodeURIComponent(currentUser.id) + '&_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return;
+        res._at = Date.now();
+        try { localStorage.setItem('unispace_att27_' + currentUser.id, JSON.stringify(res)); } catch (e) {}
+        if (typeof _a27HomeSub === 'function') _a27HomeSub();
+      }).catch(function () {});
+  }, delayMs);
+}
+function _a27HomeStale() { var c = _a27HomeCache(); return !c || !c._at || (Date.now() - c._at) > 3 * 3600 * 1000 || c.asOf !== getTodayStr(); }
 
 // 출근 체크인 제외 대상: 대표, 지점장, 교육지점장
 // 관리자 4명 판정 (대표 + 알파/브라보 지점장 + 교육지점장)
@@ -28799,7 +28930,26 @@ function getTodayStr() {
   return n.getFullYear() + '-' + mm + '-' + dd;
 }
 
+function _a27HomeSub() {
+  try {
+    var el = document.querySelector('#btn-attend .btn-sub'); if (!el || !currentUser) return;
+    if (_isCheckinExempt(currentUser) || getTodayStr() < '2027-01-01') return;
+    // 하루에 한 번, 저장해 둔 숫자가 오래됐으면 새로 받음 (5~40초 뒤, 한꺼번에 몰리지 않게)
+    if (_a27HomeStale() && window._a27HomeAskedDay !== getTodayStr()) { window._a27HomeAskedDay = getTodayStr(); _a27HomeRefresh(5000 + Math.floor(Math.random() * 35000)); }
+    var c = JSON.parse(localStorage.getItem('unispace_att27_' + currentUser.id) || 'null');
+    if (!c || !c.ok || !c.me) return;
+    var base = parseFloat(c.me.base) || 0, left = Math.round((base - (parseFloat(c.me.used) || 0)) * 2) / 2;
+    var nn = function (v) { return v % 1 === 0 ? v : v.toFixed(1); };
+    // 남은 자출권 단계 (대표 12-28): 기본 15개 = 10개 이하 주의 · 5개 이하 경고, 개별 기준은 같은 비율 (3분의 2 · 3분의 1)
+    var t1 = Math.floor(base * 2 / 3 * 2 + 1e-9) / 2, t2 = Math.floor(base / 3 * 2 + 1e-9) / 2;
+    var lv = base <= 0 ? 0 : (left <= t2 ? 2 : (left <= t1 ? 1 : 0));
+    el.textContent = (lv === 2 ? '🚨 ' : lv === 1 ? '⚠️ ' : '') + (left < 0 ? '자출권 ' + nn(-left) + '개 초과' : '자출권 ' + nn(left) + '개 남음');
+    el.style.color = lv === 2 ? '#C2410C' : (lv === 1 ? '#9A6B00' : '');
+    el.style.fontWeight = lv ? '700' : '';
+  } catch (e) {}
+}
 function renderSmartCheckinBtn() {
+  _a27HomeSub();
   var btn    = document.getElementById('checkinSmartBtn');
   if (!btn || !currentUser) return;
 
@@ -28823,9 +28973,9 @@ function renderSmartCheckinBtn() {
     btn.className   = 'checkin-smart-btn state-ready';
     btn.innerHTML   = _qi('map-pin') + '출근 체크인';
     btn.disabled    = false;
-  } else if (rec.status === '지각') {
+  } else if (rec.status === '지각' || rec.status === '결석') {
     btn.className   = 'checkin-smart-btn state-late';
-    btn.innerHTML   = _qi('warning') + rec.time.slice(0,5) + ' 지각';
+    btn.innerHTML   = _qi('warning') + rec.time.slice(0,5) + (rec.status === '결석' ? ' 결석' : ' 지각');
     btn.disabled    = true;
   } else {
     btn.className   = 'checkin-smart-btn state-normal';
@@ -28918,7 +29068,7 @@ function _checkinFlush() {
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
     var opt = { cache: 'no-store' };
     if (ctrl) opt.signal = ctrl.signal;
-    fetch(url + '&_=' + Date.now() + '&r=' + attempt, opt)
+    fetch(url + _a27HomeEl(pend, attempt) + '&_=' + Date.now() + '&r=' + attempt, opt)
       .then(function (r) { return r.text(); })
       .then(function (txt) {
         clearTimeout(timer);
@@ -28938,12 +29088,19 @@ function _checkinFlush() {
           } else {
             _msg = '✅ ' + _tm + ' 정상 출근 완료!' + (_mi.arrive ? ' (누른 시각 기준 · 서버 도착 ' + _mi.arrive + ')' : '');
           }
-          _checkinComplete(pend, res.time, res.status, _msg, res.memo || '');
+          _checkinComplete(pend, res.time, res.status, _a27HomeMsg(pend, res, _msg), res.memo || '');
+          _a27HomeRefresh(30000 + Math.floor(Math.random() * 60000));
           return;
         }
         if (res && res.ok === false && res.msg && res.msg.indexOf('이미') >= 0) {
           _checkinInFlight = false;
           _checkinComplete(pend, res.time, res.status, '⏰ 오늘 이미 체크인되어 있습니다 (' + String(res.time || pend.time).slice(0, 5) + ')', res.memo || '');
+          return;
+        }
+        if (res && res.ok === false && res.code === 'date') {
+          _checkinInFlight = false;
+          _checkinPendingSet(null); _checkinSyncClear(); renderSmartCheckinBtn();
+          _toastLong('⚠️ ' + (res.msg || '폰 날짜가 오늘과 달라 체크인되지 않았습니다. 날짜 · 시간 「자동 설정」을 켠 뒤 다시 눌러 주세요'), 10000);
           return;
         }
         if (attempt < 3) { run(attempt + 1); return; }
@@ -28972,6 +29129,7 @@ function doSmartCheckin() {
   var rec   = db[today] && db[today][currentUser.id];
   if (rec) {
     showToast('⏰ ' + rec.time.slice(0,5) + '에 이미 체크인했습니다');
+    renderSmartCheckinBtn();
     return;
   }
   var pend = _checkinPendingGet();
@@ -28988,6 +29146,8 @@ function doSmartCheckin() {
   var timeStr = _p2(h) + ':' + _p2(m) + ':' + _p2(s);
   var isLate  = (h > LATE_HOUR) || (h === LATE_HOUR && m >= LATE_MIN);
   var status  = isLate ? '지각' : '정상';
+  if (_a27HomeOn(today)) status = _a27HomeJudge(h, m);
+  _a27CiPerf = { sentAt: sentAt, t: (window.performance && performance.now) ? performance.now() : 0, used: !(window.performance && performance.now) };
   var pendNew = { date: today, fp: currentUser.id, sentAt: sentAt, time: timeStr, status: status };
   _checkinPendingSet(pendNew);
   _checkinSyncRegister(pendNew);
@@ -29784,6 +29944,10 @@ function doCheckin() { doSmartCheckin(); }
         <button type="button" id="schedTypeNon" onclick="schedSetType('non')" style="font-size:12px;padding:8px 14px;border-radius:9px;border:1px solid var(--bdr);background:var(--surface);color:var(--text2);cursor:pointer;font-family:inherit">📗 손보 교육</button>
         <button type="button" id="schedTypeImp" onclick="schedSetType('imp')" style="font-size:12px;padding:8px 14px;border-radius:9px;border:1px solid var(--bdr);background:var(--surface);color:var(--text2);cursor:pointer;font-family:inherit">⭐ 중요 일정</button>
       </div>
+      <label class="a27-johoe" id="schedJohoeWrap">
+        <span class="tx"><b>조회 있는 날</b><span id="schedJohoeHint">켜 두면 이 날 오전활동 보고는 자율출결권 0.5개 차감, 리프레쉬권은 쓸 수 없음</span></span>
+        <input type="checkbox" id="schedJohoe" checked onchange="_schedJohoeHint()"><span class="sw"></span>
+      </label>
       <div id="schedCompanyWrap" style="margin-bottom:12px">
         <div style="font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:600">교육 회사</div>
         <input type="text" id="schedCompany" placeholder="예) 한화생명, 메리츠화재" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--bdr);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;font-family:inherit">
@@ -30830,7 +30994,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 409;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 410;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
