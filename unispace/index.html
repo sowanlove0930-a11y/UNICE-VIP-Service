@@ -6600,7 +6600,7 @@ var FP_LIST = [
   { id:'H2502970', pw:'unice2026', name:'정윤주', role:'FP', branch:'알파지점',    phone:'010-8227-6453', active:false },
   { id:'H2502997', pw:'unice2026', name:'조윤서', role:'FP', branch:'브라보지점',  phone:'010-9237-1281', active:true },
   { id:'H2502955', pw:'unice2026', name:'최나헬', role:'FP', branch:'알파지점',    phone:'010-8452-8578', active:true },
-  { id:'H2503162', pw:'unice2026', name:'최성경', role:'FP', branch:'알파지점',    phone:'010-9950-1351', active:true },
+  { id:'H2503162', pw:'unice2026', name:'최성경', role:'FP', branch:'교육',    phone:'010-9950-1351', active:true },
   { id:'H2502993', pw:'unice2026', name:'최영주', role:'FP', branch:'브라보지점',  phone:'010-4597-0214', active:true },
   { id:'H2502952', pw:'unice2026', name:'최은희', role:'FP', branch:'브라보지점',  phone:'010-6424-5716', active:true },
   { id:'H2503695', pw:'unice2026', name:'추희진', role:'FP', branch:'알파지점',    phone:'010-8356-0210', active:true },
@@ -7625,25 +7625,27 @@ function skOff(ids){
   }
 }
 
+// 교육 branch (교육지점장): counted in the 유니스 total only, never in 알파 or 브라보 (대표 2027-01-02)
+function _perfIsEdu(b){ return String(b || '').indexOf('교육') >= 0; }
 function renderBojangCard() {
   // set current-month labels
   var _curMon=(new Date()).getMonth()+1;
   var _showTotal = (typeof _bojangShowsTotal==='function' && _bojangShowsTotal(currentUser));
-  var _l1=document.getElementById('st1-lbl'); if(_l1) _l1.textContent=_curMon+'월 '+(_showTotal?'':'내 ')+'보장월초 및 건수';
+  var _ym = _perfSelYm(), _pastM = !!_perfIsPast(); // the month picked in the 업적 현황 section below
+  var _l1=document.getElementById('st1-lbl'); if(_l1) _l1.textContent=parseInt(_ym.slice(5,7),10)+'월 '+(_showTotal?'':'내 ')+'보장월초 및 건수';
   var _l4=document.getElementById('st4-recruit-lbl'); if(_l4) _l4.textContent=_curMon+'월 리크루팅';
   var _l3=document.getElementById('st3-fp-lbl'); if(_l3) _l3.textContent=_curMon+'월 출결현황';
   // 보장월초 카드: 목표는 GAS 연동 goal_adjust 기준 (전체 공유), 만원 단위
-  var _bgoals = getBranchMonthGoals();
+  var _bgoals = getBranchMonthGoals(_ym);
   var GOAL_ALPHA = _bgoals.alpha || 0;
   var GOAL_BRAVO = _bgoals.bravo || 0;
   var GOAL_TOTAL = GOAL_ALPHA + GOAL_BRAVO;
-  var AMT_ALPHA  = 0, AMT_BRAVO  = 0;
-  var CNT_ALPHA  = 0, CNT_BRAVO  = 0;
+  var AMT_ALPHA  = 0, AMT_BRAVO  = 0, AMT_EDU = 0;
+  var CNT_ALPHA  = 0, CNT_BRAVO  = 0, CNT_EDU = 0;
   var LIFE_ALPHA = 0, NON_ALPHA = 0, LIFE_BRAVO = 0, NON_BRAVO = 0;
   var LIFEC_ALPHA = 0, NONC_ALPHA = 0, LIFEC_BRAVO = 0, NONC_BRAVO = 0;
   // sum this-month perf from the perf log (loaded from GAS; admin sees all FPs)
   try {
-    var _ym = (new Date()).getFullYear() + '-' + ('0' + ((new Date()).getMonth()+1)).slice(-2);
     var _plog = getPerfLog();
     for (var _pi = 0; _pi < _plog.length; _pi++) {
       var _r = _plog[_pi];
@@ -7658,6 +7660,7 @@ function renderBojangCard() {
       var _isBravo = _br.indexOf('브라보') >= 0;
       if (_isAlpha) { AMT_ALPHA += _amt; CNT_ALPHA += _cnt; }
       else if (_isBravo) { AMT_BRAVO += _amt; CNT_BRAVO += _cnt; }
+      else if (_perfIsEdu(_br)) { AMT_EDU += _amt; CNT_EDU += _cnt; }
       // life/non split from products (by insurer name)
       if ((_isAlpha || _isBravo) && _r.products && _r.products.length) {
         for (var _qi = 0; _qi < _r.products.length; _qi++) {
@@ -7678,15 +7681,15 @@ function renderBojangCard() {
       }
     }
   } catch(e) {}
-  var AMT_TOTAL  = AMT_ALPHA + AMT_BRAVO;
-  var CNT_TOTAL  = CNT_ALPHA + CNT_BRAVO;
+  var AMT_TOTAL  = AMT_ALPHA + AMT_BRAVO + AMT_EDU;
+  var CNT_TOTAL  = CNT_ALPHA + CNT_BRAVO + CNT_EDU;
   var RATE_TOTAL = GOAL_TOTAL ? Math.round(AMT_TOTAL / 10000 / GOAL_TOTAL * 100) : 0;
   var RATE_ALPHA = GOAL_ALPHA ? Math.round(AMT_ALPHA / 10000 / GOAL_ALPHA * 100) : 0;
   var RATE_BRAVO = GOAL_BRAVO ? Math.round(AMT_BRAVO / 10000 / GOAL_BRAVO * 100) : 0;
   if(_showTotal){
     var e1 = document.getElementById('st1');      if(e1) e1.innerHTML = AMT_TOTAL.toLocaleString()+'<span style="font-weight:700;color:var(--text2);margin-right:2px">원</span>';
     var er = document.getElementById('st1-rate'); if(er){
-      er.innerHTML = '<span style="font-weight:700;color:var(--text2)">'+CNT_TOTAL+'건</span><span style="font-weight:800;color:var(--gold2);margin-left:3px">'+RATE_TOTAL+'%</span>';
+      er.innerHTML = '<span style="font-weight:700;color:var(--text2)">'+CNT_TOTAL+'건</span><span style="font-weight:800;color:var(--gold2);margin-left:3px">'+(_pastM && !GOAL_TOTAL ? '' : RATE_TOTAL+'%')+'</span>';
     }
   }
   var eu = document.getElementById('st1-unit');
@@ -7697,14 +7700,14 @@ function renderBojangCard() {
       '<div class="bojang-bar-row" data-life="'+LIFE_ALPHA+'" data-non="'+NON_ALPHA+'" data-lifec="'+LIFEC_ALPHA+'" data-nonc="'+NONC_ALPHA+'" style="margin-bottom:8px;cursor:default">'+
         '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;margin-bottom:3px;white-space:nowrap;gap:8px">'+
           '<span style="overflow:hidden;text-overflow:ellipsis;min-width:0"><span style="color:var(--alpha-deep);font-weight:700">알파</span> '+AMT_ALPHA.toLocaleString()+'원</span>'+
-          '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+RATE_ALPHA+'%</span></span>'+
+          '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+(_pastM && !GOAL_ALPHA ? '' : RATE_ALPHA+'%')+'</span></span>'+
         '</div>'+
         '<div style="height:6px;background:var(--border2);border-radius:3px;overflow:hidden"><div style="width:'+_barW_a+'%;height:100%;background:var(--alpha)"></div></div>'+
       '</div>'+
       '<div class="bojang-bar-row" data-life="'+LIFE_BRAVO+'" data-non="'+NON_BRAVO+'" data-lifec="'+LIFEC_BRAVO+'" data-nonc="'+NONC_BRAVO+'" style="cursor:default">'+
         '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;margin-bottom:3px;white-space:nowrap;gap:8px">'+
           '<span style="overflow:hidden;text-overflow:ellipsis;min-width:0"><span style="color:var(--bravo-deep);font-weight:700">브라보</span> '+AMT_BRAVO.toLocaleString()+'원</span>'+
-          '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+RATE_BRAVO+'%</span></span>'+
+          '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+(_pastM && !GOAL_BRAVO ? '' : RATE_BRAVO+'%')+'</span></span>'+
         '</div>'+
         '<div style="height:6px;background:var(--border2);border-radius:3px;overflow:hidden"><div style="width:'+_barW_b+'%;height:100%;background:var(--bravo)"></div></div>'+
       '</div>';
@@ -7716,11 +7719,40 @@ function renderBojangCard() {
   if(_card) _card.style.cursor = 'pointer';
 }
 
+// own amount, count and goal % of the picked month, plus the two branch bars (매니저 · FP)
+// switched: the month was just changed, so the old month's numbers are covered until the answer is in
+function loadMyBojangCard(switched){
+  var ym = _perfSelYm(), ids = ['st1','st1-rate','st1-unit'];
+  if(switched) skOn(ids, 60);
+  fetch(UNISPACE_GAS_URL + '?action=getMyPerfSummary&fp=' + encodeURIComponent(currentUser.id) + '&ym=' + encodeURIComponent(ym)).then(function(r){return r.json();}).then(function(res){
+    if(ym !== _perfSelYm()) return; // another month was picked meanwhile
+    if(!res || !res.ok) throw 0;
+    if(switched) skOff(ids);
+    var amt = _perfSumRec(res,'myRec','myAmt');
+    var e1 = document.getElementById('st1');
+    if(e1) e1.innerHTML = amt.toLocaleString() + '<span style="font-size:13px;font-weight:700;color:var(--text2)">원</span> <span style="font-size:14px;font-weight:700;color:var(--text2);margin-left:4px;margin-right:8px">· ' + (res.myCnt||0) + '건</span>';
+    var er = document.getElementById('st1-rate');
+    if(er){
+      var goalMan = 0;
+      try { goalMan = _adjGoalMan(currentUser.id, ym); } catch(e) {}
+      if(!goalMan){ try { var g = (getFpGoalDB()[ym] || {})[currentUser.id]; if(g) goalMan = parseInt(g.goal) || 0; } catch(e) {} }
+      if(goalMan > 0) er.innerHTML = '<span style="font-size:13px;font-weight:800;color:var(--gold2)">'+Math.round(amt / (goalMan * 10000) * 100)+'%</span>';
+      else er.textContent = '';
+    }
+    renderBojangBarsFromSummary(res);
+  }).catch(function(){
+    if(!switched || ym !== _perfSelYm()) return;
+    skOff(ids);
+    ids.forEach(function(id, i){ var el = document.getElementById(id); if(el) el.textContent = i ? '' : '—'; });
+  });
+}
+
 // FP 화면: getMyPerfSummary 결과로 알파/브라보 막대 렌더 (지점 전체)
 function renderBojangBarsFromSummary(res){
   var eu = document.getElementById('st1-unit');
   if(!eu || !res) return;
-  var _bg2 = getBranchMonthGoals();
+  var _pastM = !!_perfIsPast();
+  var _bg2 = getBranchMonthGoals(_perfSelYm());
   var GOAL_ALPHA = _bg2.alpha || 0;
   var GOAL_BRAVO = _bg2.bravo || 0;
   var AMT_ALPHA = _perfSumRec(res,'alRec','alAmt'), AMT_BRAVO = _perfSumRec(res,'brRec','brAmt');
@@ -7732,14 +7764,14 @@ function renderBojangBarsFromSummary(res){
     '<div class="bojang-bar-row" data-life="'+_perfSumRec(res,'alLifeRec','alLife')+'" data-non="'+_perfSumRec(res,'alNonRec','alNon')+'" data-lifec="'+(res.alLifeC||0)+'" data-nonc="'+(res.alNonC||0)+'" style="margin-bottom:8px;cursor:default">'+
       '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;margin-bottom:3px;white-space:nowrap;gap:8px">'+
         '<span style="overflow:hidden;text-overflow:ellipsis;min-width:0"><span style="color:var(--alpha-deep);font-weight:700">알파</span> '+AMT_ALPHA.toLocaleString()+'원</span>'+
-        '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+RATE_ALPHA+'%</span></span>'+
+        '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+(_pastM && !GOAL_ALPHA ? '' : RATE_ALPHA+'%')+'</span></span>'+
       '</div>'+
       '<div style="height:6px;background:var(--border2);border-radius:3px;overflow:hidden"><div style="width:'+_wa+'%;height:100%;background:var(--alpha)"></div></div>'+
     '</div>'+
     '<div class="bojang-bar-row" data-life="'+_perfSumRec(res,'brLifeRec','brLife')+'" data-non="'+_perfSumRec(res,'brNonRec','brNon')+'" data-lifec="'+(res.brLifeC||0)+'" data-nonc="'+(res.brNonC||0)+'" style="cursor:default">'+
       '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;margin-bottom:3px;white-space:nowrap;gap:8px">'+
         '<span style="overflow:hidden;text-overflow:ellipsis;min-width:0"><span style="color:var(--bravo-deep);font-weight:700">브라보</span> '+AMT_BRAVO.toLocaleString()+'원</span>'+
-        '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+RATE_BRAVO+'%</span></span>'+
+        '<span style="display:flex;align-items:baseline;gap:6px;font-weight:700;flex-shrink:0">'+'<span style="color:var(--text2);min-width:30px;text-align:right">'+(_pastM && !GOAL_BRAVO ? '' : RATE_BRAVO+'%')+'</span></span>'+
       '</div>'+
       '<div style="height:6px;background:var(--border2);border-radius:3px;overflow:hidden"><div style="width:'+_wb+'%;height:100%;background:var(--bravo)"></div></div>'+
     '</div>';
@@ -8049,23 +8081,7 @@ function showDashboard() {
     if(isAdmin) {
       // 매니저(전체 관리자지만 보장월초는 본인): 보장월초 카드만 FP처럼 본인 업적 + 알파/브라보 막대
       if (typeof _bojangShowsTotal==='function' && !_bojangShowsTotal(currentUser)) {
-        var _mgrPerfUrl = UNISPACE_GAS_URL + '?action=getMyPerfSummary&fp=' + encodeURIComponent(currentUser.id) + '&ym=' + encodeURIComponent(getCurrentYM());
-        fetch(_mgrPerfUrl).then(function(r){return r.json();}).then(function(res){
-          if(res && res.ok){
-            var e1 = document.getElementById('st1');
-            if(e1) e1.innerHTML = _perfSumRec(res,'myRec','myAmt').toLocaleString() + '<span style="font-size:13px;font-weight:700;color:var(--text2)">원</span> <span style="font-size:14px;font-weight:700;color:var(--text2);margin-left:4px;margin-right:8px">· ' + (res.myCnt||0) + '건</span>';
-            var er = document.getElementById('st1-rate');
-            if(er){
-              var _mGoalMan = 0;
-              try { _mGoalMan = _adjGoalMan(currentUser.id, getCurrentYM()); } catch(e) {}
-              if(!_mGoalMan){ try { var _gdb = getFpGoalDB()[getCurrentYM()] || {}; var _gg = _gdb[currentUser.id]; if(_gg) _mGoalMan = parseInt(_gg.goal) || 0; } catch(e) {} }
-              var _mGoalWon = _mGoalMan * 10000;
-              if(_mGoalWon > 0){ er.innerHTML = '<span style="font-size:13px;font-weight:800;color:var(--gold2)">'+Math.round(_perfSumRec(res,'myRec','myAmt')/_mGoalWon*100)+'%</span>'; }
-              else { er.textContent = ''; }
-            }
-            renderBojangBarsFromSummary(res);
-          }
-        }).catch(function(){});
+        loadMyBojangCard();
       }
       // 2번 (관리자 4명): 전체 계약고객 + 이번달 신규 — 대시보드 전용 전체 조회
       var now0 = new Date();
@@ -8123,32 +8139,7 @@ function showDashboard() {
         if (typeof renderAdminAttStat==='function') renderAdminAttStat();
       }
       // 1번 (FP): 본인 보장월초/건수 + 속한 지점 합계
-      var myPerfUrl = UNISPACE_GAS_URL + '?action=getMyPerfSummary&fp=' + encodeURIComponent(currentUser.id) + '&ym=' + encodeURIComponent(getCurrentYM());
-      fetch(myPerfUrl).then(function(r){return r.json();}).then(function(res){
-        if(res && res.ok){
-          var e1 = document.getElementById('st1');
-          if(e1) e1.innerHTML = _perfSumRec(res,'myRec','myAmt').toLocaleString() + '<span style="font-size:13px;font-weight:700;color:var(--text2)">원</span> <span style="font-size:14px;font-weight:700;color:var(--text2);margin-left:4px;margin-right:8px">· ' + (res.myCnt||0) + '건</span>';
-          var er = document.getElementById('st1-rate');
-          if(er){
-            var _myGoalMan = 0;
-            try { _myGoalMan = _adjGoalMan(currentUser.id, getCurrentYM()); } catch(e) {}
-            if(!_myGoalMan){ try {
-              var _gdb = getFpGoalDB()[getCurrentYM()] || {};
-              var _gg = _gdb[currentUser.id];
-              if(_gg) _myGoalMan = parseInt(_gg.goal) || 0;
-            } catch(e) {} }
-            var _myGoalWon = _myGoalMan * 10000;
-            if(_myGoalWon > 0){
-              var _myRate = Math.round(_perfSumRec(res,'myRec','myAmt') / _myGoalWon * 100);
-              er.innerHTML = '<span style="font-size:13px;font-weight:800;color:var(--gold2)">'+_myRate+'%</span>';
-            } else {
-              er.textContent = '';
-            }
-          }
-          // 막대: 알파/브라보 지점 전체 (FP도 동일하게 표시)
-          renderBojangBarsFromSummary(res);
-        }
-      }).catch(function(){});
+      loadMyBojangCard();
 
       // FP customer count (by fp code)
       // show cached count first, then refresh from GAS so it works without visiting customer tab
@@ -9109,6 +9100,8 @@ function _stdReloadForMonth(){
 }
 function perfReloadForMonth(){
   _stdReloadForMonth();
+  renderBojangCard();
+  if(!_bojangShowsTotal(currentUser)) loadMyBojangCard(true);
   if(!_perfIsPast()){
     // 이번 달: 기존 번들/렌더 그대로
     if(typeof renderTop10==='function') renderTop10();
@@ -9117,6 +9110,7 @@ function perfReloadForMonth(){
     return;
   }
   var ym=_perfSelYm();
+  renderTop10(); // a past month: title and caption only
   // 지난달: 개별 GAS 엔드포인트로 그 달 데이터 직접 조회
   if(typeof UNISPACE_GAS_URL==='undefined'){ return; }
   // 보장월초 + 업적활동: getDashboardBundle(ym)
@@ -11710,7 +11704,7 @@ function onPerfFpSearch(){
   matched.forEach(function(fp){
     var isAlpha=fp.branch==='알파지점';
     var chip='<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:5px;margin-right:6px;'+
-      (isAlpha?'background:rgba(47,125,91,.14);color:#2F7D5B':'background:rgba(107,79,160,.14);color:#6B4FA0')+'">'+(isAlpha?'알':'브')+'</span>';
+      (isAlpha?'background:rgba(47,125,91,.14);color:#2F7D5B':_perfIsEdu(fp.branch)?'background:rgba(201,168,76,.2);color:#8A6A1F':'background:rgba(107,79,160,.14);color:#6B4FA0')+'">'+(isAlpha?'알':_perfIsEdu(fp.branch)?'교육':'브')+'</span>';
     var nm = q ? fp.name.split(q).join('<b style="color:var(--gold)">'+q+'</b>') : fp.name;
     // 유니스페이스 비활성 FP 표시 (업적 입력은 가능)
     var offTag = (fp.active===false) ? '<span style="margin-left:6px;font-size:9px;font-weight:700;padding:1px 5px;border-radius:5px;background:rgba(239,68,68,.12);color:#C0392B">비활성</span>' : '';
@@ -11725,7 +11719,7 @@ function _perfPickFp(id, name, branch){
   var results=document.getElementById('perfFpResults');
   var search=document.getElementById('perfFpSearch');
   if(hidden) hidden.value=id+'|'+name+'|'+branch;
-  if(chosen){ chosen.textContent='✓ '+(branch==='알파지점'?'[알] ':'[브] ')+name+' 선택됨'; chosen.style.display=''; }
+  if(chosen){ chosen.textContent='✓ '+(branch==='알파지점'?'[알] ':_perfIsEdu(branch)?'[교육] ':'[브] ')+name+' 선택됨'; chosen.style.display=''; }
   if(results) results.style.display='none';
   if(search) search.value='';
 }
@@ -11996,6 +11990,7 @@ function confirmPerfInput() {
   }
   savePerfLog(log);
   rebuildPerfData();
+  try { renderBojangCard(); } catch(eC) {}
 
   // queue first, then send. the record stays in the pending queue until the
   // server confirms it, so a failed save can never vanish silently.
@@ -13286,17 +13281,17 @@ function _adjGoalMan(fpId, ym){
 // 지점 월 목표(만원) 읽기 - GAS 연동된 goal_adjust 기준 (전체 공유)
 // goal_adjust의 지점 목표 입력칸은 '원 단위' -> 만원으로 변환
 // 반환: { alpha:만원, bravo:만원 } (월 생보+손보 합)
-function getBranchMonthGoals(){
+function getBranchMonthGoals(ymSel){
   var out = { alpha:0, bravo:0 };
+  var ym = ymSel || getCurrentYM();
   try{
     var db = getGoalAdjDB();
-    var ym = getCurrentYM();
     var br = (db[ym] && db[ym].branch) || {};
     if(br.al){ out.alpha = Math.round(((parseInt(br.al.life)||0) + (parseInt(br.al.non)||0)) / 10000); }
     if(br.br){ out.bravo = Math.round(((parseInt(br.br.life)||0) + (parseInt(br.br.non)||0)) / 10000); }
   }catch(e){}
   // 폴백: 구버전 unispace_perf_goal (이미 만원 단위)
-  if(!out.alpha && !out.bravo){
+  if(!out.alpha && !out.bravo && ym===getCurrentYM()){
     try{ var g=JSON.parse(localStorage.getItem('unispace_perf_goal')||'{}'); out.alpha=parseInt(g.alpha)||0; out.bravo=parseInt(g.bravo)||0; }catch(e){}
   }
   return out;
@@ -16022,7 +16017,7 @@ function _pcSum(ym, upto, mine){
     var r=log[i]; if(!r) continue;
     var d=String(r.date||''); if(d.indexOf(ym)!==0 || (parseInt(d.slice(8,10),10)||1)>upto) continue;
     var br=String(r.branch||''), k=br.indexOf('알파')>=0?'al':(br.indexOf('브라보')>=0?'br':'');
-    if(mine){ if(String(r.fpId||'')!==String(uid)) continue; } else if(!k) continue;
+    if(mine){ if(String(r.fpId||'')!==String(uid)) continue; } else if(!k && !_perfIsEdu(br)) continue;
     var a=_perfRecOf(r).amt, c=_perfCntOf(r);
     o.tot.amt+=a; o.tot.cnt+=c; if(k){ o[k].amt+=a; o[k].cnt+=c; }
   }
@@ -17560,6 +17555,7 @@ function _perfBrAbbr(b){
   var s = String(b||'');
   if (s.indexOf('알파')>=0 || s==='alpha') return '알';
   if (s.indexOf('브라보')>=0 || s==='bravo') return '브';
+  if (_perfIsEdu(s)) return '교육';
   return '';
 }
 // 지점별 이번달 보장월초 합계(원)
@@ -30834,7 +30830,7 @@ function doCheckin() { doSmartCheckin(); }
 // ═══════════ 자동 업데이트 감지 ═══════════
 // 깃허브의 version.json 을 30분마다 + 화면 복귀 시 확인.
 // 버전이 다르면: 로그인 화면이면 즉시 새로고침, 사용 중이면 상단 배너로 안내.
-var APP_BUILD = 408;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
+var APP_BUILD = 409;   // ← 배포할 때 version.json 의 v 와 같은 숫자로
 (function(){
   // 로그인 화면에 빌드 번호 표시 — 폰마다 어떤 버전이 실려 있는지 눈으로 확인
   try {
