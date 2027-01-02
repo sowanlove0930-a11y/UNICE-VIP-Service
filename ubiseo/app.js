@@ -1722,7 +1722,7 @@ function ubLanding(opts){
        '<section class="uxp-guide ug-samsung"><div class="uxp-kicker">삼성 브라우저</div>'+
        '<h2>'+(live?'주소창의 <strong>↓ 단추</strong>를 눌러 주세요':'주소창 오른쪽을 봐 주세요')+'</h2>'+
        step(1,'↓ 단추를 눌러요','새로고침 바로 왼쪽에 있어요.')+
-       placement+step(2,'확인창에서 <strong>설치</strong>를 눌러요','홈 화면이나 앱 목록에서 U비서를 열어 보세요.')+
+       placement+step(2,'확인창에서 <strong>추가</strong>를 눌러요','홈 화면이나 앱 목록에서 U비서를 열어 보세요.')+
        samsungHelp+'</section>';
   }else{
     const rows=steps[mode]||steps.android;
