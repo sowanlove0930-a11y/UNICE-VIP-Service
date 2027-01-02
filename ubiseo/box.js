@@ -81,7 +81,7 @@ function ubInboxHeading(){
  const name=e&&e.name?p(e.name)+(o?" "+p(o):"")+"님":"";
  const date=r.today?p1(r.today):"";
  const invite=g1()?'<button type="button" class="ub-invite" data-a="to" data-v="find"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20v-1a6 6 0 0 1 12 0v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m3 3h6m-3-3v6" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>고객 초대하기</span></button>':'';
- return '<div class="ub-welcome"><div>'+(name?'<b>'+name+'</b>':'')+(date?'<span>'+date+'</span>':'')+'</div>'+invite+'</div>';
+ return '<div class="ub-welcome"><div>'+(name?'<b>'+name+'</b>':'')+(date?'<span>'+date+'</span>':'')+'</div>'+invite+'</div>'+'<a class="ub-guide" href="guide/"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6a.6.6 0 0 0 .92.5l7.4-4.8a.6.6 0 0 0 0-1l-7.4-4.8a.6.6 0 0 0-.92.5z" fill="white"/></svg></i><b>U비서 사용 가이드</b><span>영상 17분</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
 }
 
 const f8=t=>{const a=A().id===t.id,n=Z1[t.id];n&&n.url&&URL.revokeObjectURL(n.url),delete Z1[t.id],r.req=r.req.filter(i=>i.id!==t.id),a&&(h=h.filter(i=>i.id!==t.id),h.length||(h=[{p:"inbox"}]),s={},Z(1),q("지금은 없는 신청입니다","<p>".concat(M1(t),"이 취소하셨거나 보관 기간이 지나 지운 신청입니다.").concat(/^(self|fpc)$/.test(t.t)?" 보험사에 보내지 말아 주세요.":"",'</p><button class="go sub" data-t="x"><span>닫기</span></button>')))},V1={
